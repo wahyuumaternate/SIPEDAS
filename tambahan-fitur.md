@@ -2,6 +2,8 @@
 
 Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih **compact, efisien, modern, dan mudah digunakan**, tanpa menambah fitur yang tidak diperlukan.
 
+> **Legenda:** ✅ = sudah diimplementasikan. Item tanpa tanda belum dikerjakan (4.4 Komponen UI).
+
 ---
 
 ## A. Kondisi Saat Ini
@@ -27,7 +29,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 
 ### 1. Keamanan & Akses Data
 
-#### 1.1 Pembatasan Data per Wilayah
+#### ✅ 1.1 Pembatasan Data per Wilayah
 | | |
 |---|---|
 | **Prioritas** | 🔴 High |
@@ -36,7 +38,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 | **Manfaat** | Admin wilayah hanya melihat datanya sendiri, dan daftar data jadi lebih ringkas. |
 | **Alasan** | Data berisi NIK dan kondisi ekonomi warga (data pribadi menurut UU PDP). Kolomnya sudah ada di tabel user, jadi cukup ditambahkan satu *global scope*/*trait* yang dipakai ulang di semua modul. |
 
-#### 1.2 Hapus "Hapus Akun" di Profil & Bersihkan Sisa Registrasi
+#### ✅ 1.2 Hapus "Hapus Akun" di Profil & Bersihkan Sisa Registrasi
 | | |
 |---|---|
 | **Prioritas** | 🔴 High |
@@ -49,7 +51,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 
 ### 2. Otomatisasi & Efisiensi
 
-#### 2.1 Perhitungan Status Gizi Otomatis (Z-Score WHO)
+#### ✅ 2.1 Perhitungan Status Gizi Otomatis (Z-Score WHO)
 | | |
 |---|---|
 | **Prioritas** | 🔴 High |
@@ -58,7 +60,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 | **Manfaat** | Petugas cukup menimbang dan mengukur, hasilnya konsisten, dan prevalensi bisa dipertanggungjawabkan. |
 | **Alasan** | Prevalensi adalah angka utama laporan. Kategori yang dipilih manual menjadi titik lemah terbesar validitas data. |
 
-#### 2.2 Impor Data dari Excel (DTSEN & ePPGBM)
+#### ✅ 2.2 Impor Data dari Excel (DTSEN & ePPGBM)
 | | |
 |---|---|
 | **Prioritas** | 🔴 High |
@@ -67,7 +69,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 | **Manfaat** | Puluhan ribu KK masuk dalam hitungan menit, dan petugas lapangan cukup melengkapi/memperbarui data. |
 | **Alasan** | Tanpa impor, tabulasi DTSEN tidak akan mendekati angka resmi. `maatwebsite/excel` sudah terpasang. |
 
-#### 2.3 Satukan Menu Verifikasi
+#### ✅ 2.3 Satukan Menu Verifikasi *(disesuaikan: menu terpisah dihapus; Verifikasi ada di sidebar tiap modul, dengan aksi massal)*
 | | |
 |---|---|
 | **Prioritas** | 🟠 Medium |
@@ -76,7 +78,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 | **Manfaat** | Sidebar berkurang dua item, dan verifikator punya satu antrean kerja. |
 | **Alasan** | Tiga menu saat ini membuka antrean data yang sama. |
 
-#### 2.4 Tautan Permanen Anak ↔ Keluarga
+#### ✅ 2.4 Tautan Permanen Anak ↔ Keluarga
 | | |
 |---|---|
 | **Prioritas** | 🟠 Medium |
@@ -89,7 +91,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 
 ### 3. Dashboard & Analitik
 
-#### 3.1 Dashboard per Peran (Fokus pada Tindakan)
+#### ✅ 3.1 Dashboard per Peran (Fokus pada Tindakan)
 | | |
 |---|---|
 | **Prioritas** | 🟠 Medium |
@@ -98,7 +100,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 | **Manfaat** | Setiap user langsung tahu apa yang perlu dikerjakan. |
 | **Alasan** | Dashboard saat ini (623 baris view) menampilkan semua hal kepada semua orang. Chart.js sudah tersedia di proyek. |
 
-#### 3.2 Grafik Pertumbuhan Anak (KMS Digital)
+#### ✅ 3.2 Grafik Pertumbuhan Anak (KMS Digital)
 | | |
 |---|---|
 | **Prioritas** | 🟠 Medium |
@@ -107,7 +109,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 | **Manfaat** | Petugas dan nakes bisa melihat apakah intervensi berhasil. |
 | **Alasan** | Riwayat pengukuran sudah tersimpan tetapi hanya tampil sebagai tabel. Bergantung pada rekomendasi 2.1. |
 
-#### 3.3 Peta Sebaran per Kelurahan
+#### ✅ 3.3 Peta Sebaran per Kelurahan *(batas wilayah GADM, kasar; Tongole & Tifure belum punya polygon)*
 | | |
 |---|---|
 | **Prioritas** | 🟢 Low |
@@ -120,7 +122,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 
 ### 4. UI/UX & Pengalaman Pengguna
 
-#### 4.1 Indikator Kelengkapan per Langkah Form
+#### ✅ 4.1 Indikator Kelengkapan per Langkah Form *(sebagian: filter "data belum lengkap" di Daftar Data belum ada)*
 | | |
 |---|---|
 | **Prioritas** | 🔴 High |
@@ -129,7 +131,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 | **Manfaat** | Form 8–9 langkah terasa lebih ringan, dan petugas tahu persis apa yang kurang. |
 | **Alasan** | Banyak field indikator baru belum terisi pada data lama. Indikator ini sekaligus mengarahkan pemutakhiran data. |
 
-#### 4.2 Pencarian Cepat Global (NIK / No. KK / Nama)
+#### ✅ 4.2 Pencarian Cepat Global (NIK / No. KK / Nama)
 | | |
 |---|---|
 | **Prioritas** | 🟠 Medium |
@@ -138,7 +140,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 | **Manfaat** | Verifikator dan admin tidak perlu berpindah menu dan filter. |
 | **Alasan** | NIK dan No. KK adalah kunci kerja sehari-hari, sedangkan pencarian saat ini terpisah per modul. |
 
-#### 4.3 Mode Lapangan (Mobile-First untuk Petugas)
+#### ✅ 4.3 Mode Lapangan (Mobile-First untuk Petugas)
 | | |
 |---|---|
 | **Prioritas** | 🟠 Medium |
@@ -160,7 +162,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 
 ### 5. Alur Kerja & Notifikasi
 
-#### 5.1 Notifikasi Dalam Aplikasi
+#### ✅ 5.1 Notifikasi Dalam Aplikasi
 | | |
 |---|---|
 | **Prioritas** | 🟠 Medium |
@@ -169,7 +171,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 | **Manfaat** | Perbaikan data tidak tertunda karena petugas tidak tahu. |
 | **Alasan** | Status "Perlu Perbaikan" saat ini hanya terlihat bila petugas membuka daftar data. |
 
-#### 5.2 Jadwal Pengukuran Ulang
+#### ✅ 5.2 Jadwal Pengukuran Ulang
 | | |
 |---|---|
 | **Prioritas** | 🟢 Low |
@@ -182,7 +184,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 
 ### 6. Skalabilitas & Performa
 
-#### 6.1 Agregasi Laporan di Database + Cache
+#### ✅ 6.1 Agregasi Laporan di Database + Cache *(sebagian: cache sudah ada; agregasi SQL tabulasi stunting & PDF via queue belum)*
 | | |
 |---|---|
 | **Prioritas** | 🟠 Medium |
@@ -191,7 +193,7 @@ Analisis fitur yang sudah ada dan rekomendasi pengembangan agar aplikasi lebih *
 | **Manfaat** | Laporan tetap cepat saat data mencapai puluhan ribu. |
 | **Alasan** | Pendekatan saat ini cukup untuk ratusan data, tetapi akan melambat setelah impor massal (2.2). |
 
-#### 6.2 Riwayat Periode Desil DTSEN
+#### ✅ 6.2 Riwayat Periode Desil DTSEN
 | | |
 |---|---|
 | **Prioritas** | 🟢 Low |
@@ -228,6 +230,6 @@ Fitur berikut menambah kompleksitas tanpa nilai yang sepadan:
 
 | Prioritas | Rekomendasi |
 |---|---|
-| 🔴 **High** | 1.1 Pembatasan wilayah · 1.2 Hapus akun & bersih-bersih · 2.1 Z-Score otomatis · 2.2 Impor Excel · 4.1 Indikator kelengkapan |
-| 🟠 **Medium** | 2.3 Satukan verifikasi · 2.4 Tautan anak↔keluarga · 3.1 Dashboard per peran · 3.2 Grafik pertumbuhan · 4.2 Pencarian global · 4.3 Mode lapangan · 5.1 Notifikasi · 6.1 Agregasi + cache |
-| 🟢 **Low** | 3.3 Peta sebaran · 4.4 Komponen UI · 5.2 Jadwal pengukuran ulang · 6.2 Riwayat desil |
+| 🔴 **High** | ✅ 1.1 Pembatasan wilayah · ✅ 1.2 Hapus akun & bersih-bersih · ✅ 2.1 Z-Score otomatis · ✅ 2.2 Impor Excel · ✅ 4.1 Indikator kelengkapan |
+| 🟠 **Medium** | ✅ 2.3 Satukan verifikasi · ✅ 2.4 Tautan anak↔keluarga · ✅ 3.1 Dashboard per peran · ✅ 3.2 Grafik pertumbuhan · ✅ 4.2 Pencarian global · ✅ 4.3 Mode lapangan · ✅ 5.1 Notifikasi · ✅ 6.1 Agregasi + cache |
+| 🟢 **Low** | ✅ 3.3 Peta sebaran · 4.4 Komponen UI · ✅ 5.2 Jadwal pengukuran ulang · ✅ 6.2 Riwayat desil |
