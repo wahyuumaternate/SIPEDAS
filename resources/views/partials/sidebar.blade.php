@@ -49,10 +49,12 @@
                             <span class="nav-text">Pendataan Baru</span>
                         </a>
                     @endif
-                    <a class="nav-link nav-sublink @if (request()->is('kemiskinan/verifikasi*')) active @endif" href="{{ route('kemiskinan.verifikasi.index') }}"
-                        @if (request()->is('kemiskinan/verifikasi*')) aria-current="page" @endif>
-                        <span class="nav-text">Verifikasi</span>
-                    </a>
+                    @if (auth()->user()->hasPermission(\App\Permission::KemiskinanVerify))
+                        <a class="nav-link nav-sublink @if (request()->is('kemiskinan/verifikasi*')) active @endif" href="{{ route('kemiskinan.verifikasi.index') }}"
+                            @if (request()->is('kemiskinan/verifikasi*')) aria-current="page" @endif>
+                            <span class="nav-text">Verifikasi</span>
+                        </a>
+                    @endif
                 </div>
             </div>
         @endif
@@ -78,10 +80,12 @@
                             <span class="nav-text">Pendataan Baru</span>
                         </a>
                     @endif
-                    <a class="nav-link nav-sublink @if (request()->is('stunting/verifikasi*')) active @endif" href="{{ route('stunting.verifikasi.index') }}"
-                        @if (request()->is('stunting/verifikasi*')) aria-current="page" @endif>
-                        <span class="nav-text">Verifikasi</span>
-                    </a>
+                    @if (auth()->user()->hasPermission(\App\Permission::StuntingVerify))
+                        <a class="nav-link nav-sublink @if (request()->is('stunting/verifikasi*')) active @endif" href="{{ route('stunting.verifikasi.index') }}"
+                            @if (request()->is('stunting/verifikasi*')) aria-current="page" @endif>
+                            <span class="nav-text">Verifikasi</span>
+                        </a>
+                    @endif
                     <a class="nav-link nav-sublink @if (request()->is('stunting/sasaran*')) active @endif" href="{{ route('stunting.sasaran.index') }}"
                         @if (request()->is('stunting/sasaran*')) aria-current="page" @endif>
                         <span class="nav-text">Data Sasaran</span>
@@ -90,21 +94,30 @@
             </div>
         @endif
 
-        {{-- Verifikasi & Validasi --}}
-        @if (auth()->user()->hasPermission(\App\Permission::KemiskinanVerify) || auth()->user()->hasPermission(\App\Permission::StuntingVerify))
-            <a class="nav-link @if (request()->is('verifikasi-validasi*')) active @endif" href="{{ route('verifikasi-validasi.index') }}"
-                @if (request()->is('verifikasi-validasi*')) aria-current="page" @endif>
-                <span class="nav-icon"><i class="bi bi-patch-check" aria-hidden="true"></i></span>
-                <span class="nav-text">Verifikasi & Validasi</span>
-            </a>
-        @endif
-
         {{-- Laporan --}}
         @if ($bisaLihatKemiskinan || $bisaLihatStunting)
             <a class="nav-link @if (request()->is('laporan*')) active @endif" href="{{ route('laporan.index') }}"
                 @if (request()->is('laporan*')) aria-current="page" @endif>
                 <span class="nav-icon"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i></span>
                 <span class="nav-text">Laporan</span>
+            </a>
+        @endif
+
+        {{-- Peta Sebaran --}}
+        @if ($bisaLihatKemiskinan || $bisaLihatStunting)
+            <a class="nav-link @if (request()->is('peta*')) active @endif" href="{{ route('peta.index') }}"
+                @if (request()->is('peta*')) aria-current="page" @endif>
+                <span class="nav-icon"><i class="bi bi-map" aria-hidden="true"></i></span>
+                <span class="nav-text">Peta Sebaran</span>
+            </a>
+        @endif
+
+        {{-- Impor Data --}}
+        @if (auth()->user()->hasPermission(\App\Permission::Import))
+            <a class="nav-link @if (request()->is('impor*')) active @endif" href="{{ route('impor.index') }}"
+                @if (request()->is('impor*')) aria-current="page" @endif>
+                <span class="nav-icon"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i></span>
+                <span class="nav-text">Impor Data</span>
             </a>
         @endif
 

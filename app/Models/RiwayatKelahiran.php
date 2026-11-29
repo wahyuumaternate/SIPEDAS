@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\MengosongkanCacheLaporan;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RiwayatKelahiran extends Model
 {
-    use HasFactory;
+    use HasFactory, MengosongkanCacheLaporan;
 
     protected $fillable = [
         'anak_id', 'tanggal_lahir', 'tempat_lahir', 'penolong_persalinan', 'cara_persalinan',

@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasReferensiLabel;
+use App\Models\Concerns\MengosongkanCacheLaporan;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Sanitasi extends Model
 {
-    use HasFactory, HasReferensiLabel;
+    use HasFactory, HasReferensiLabel, MengosongkanCacheLaporan;
 
     protected $fillable = [
         'anak_id', 'sumber_air_minum', 'sumber_air_memasak',

@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Anak;
+use App\Models\AuditLog;
 use App\Models\Kecamatan;
 use App\Models\Keluarga;
+use App\Models\VerifikasiKemiskinan;
+use App\Models\VerifikasiStunting;
 use App\Permission;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class VerifikasiValidasiController extends Controller
@@ -22,10 +26,13 @@ class VerifikasiValidasiController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $lihatKemiskinan = $user->hasPermission(Permission::KemiskinanVerify);
-        $lihatStunting = $user->hasPermission(Permission::StuntingVerify);
+        $modul = $request->route('modul');
+        $lihatKemiskinan = $modul === 'kemiskinan' && $user->hasPermission(Permission::KemiskinanVerify);
+        $lihatStunting = $modul === 'stunting' && $user->hasPermission(Permission::StuntingVerify);
 
         $filters = $request->only(['status_data', 'kecamatan_id']);
+
+        $tab = $modul;
 
         $antrianKemiskinan = null;
         $antrianStunting = null;
@@ -55,6 +62,7 @@ class VerifikasiValidasiController extends Controller
         }
 
         return view('verifikasi-validasi.index', [
+            'tab' => $tab,
             'lihatKemiskinan' => $lihatKemiskinan,
             'lihatStunting' => $lihatStunting,
             'antrianKemiskinan' => $antrianKemiskinan,
@@ -80,5 +88,38 @@ class VerifikasiValidasiController extends Controller
         if ($kecamatanId = $filters['kecamatan_id'] ?? null) {
             $query->where('kecamatan_id', $kecamatanId);
         }
+    }
+
+    /**
+     * Menyetujui (valid) beberapa data dalam antrian sekaligus.
+     */
+    public function setujuiMassal(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'tipe' => ['required', 'in:kemiskinan,stunting'],
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $user = $request->user();
+        $izin = $data['tipe'] === 'kemiskinan' ? Permission::KemiskinanVerify : Permission::StuntingVerify;
+        abort_unless($user->hasPermission($izin), 403);
+
+        $kemiskinan = $data['tipe'] === 'kemiskinan';
+        $model = $kemiskinan ? Keluarga::class : Anak::class;
+
+        $jumlah = 0;
+        foreach ($model::whereIn('id', $data['ids'])->whereIn('status_data', self::STATUS_ANTRIAN)->get() as $item) {
+            $item->update(['status_data' => 'valid']);
+
+            $kemiskinan
+                ? VerifikasiKemiskinan::create(['keluarga_id' => $item->id, 'verifikator_id' => $user->id, 'status' => 'valid', 'catatan' => null, 'tanggal_verifikasi' => now()])
+                : VerifikasiStunting::create(['anak_id' => $item->id, 'verifikator_id' => $user->id, 'status' => 'valid', 'catatan' => null, 'tanggal_verifikasi' => now()]);
+
+            AuditLog::catat($kemiskinan ? 'verifikasi_kemiskinan' : 'verifikasi_stunting', 'verify', $item, ['status_data' => 'dalam_verifikasi'], ['status_data' => 'valid'], 'Menyetujui data secara massal.');
+            $jumlah++;
+        }
+
+        return back()->with('status', "{$jumlah} data berhasil disetujui.");
     }
 }

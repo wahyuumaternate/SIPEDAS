@@ -11,7 +11,7 @@ it('menampilkan antrian verifikasi hanya untuk data yang belum final', function 
     $response = $this->actingAs($verifikator)->get(route('stunting.verifikasi.index'));
 
     $response->assertOk();
-    expect($response->viewData('antrian')->total())->toBe(1);
+    expect($response->viewData('antrianStunting')->total())->toBe(1);
 });
 
 it('mengubah status dalam verifikasi menjadi valid dan mencatat riwayat verifikasi', function () {

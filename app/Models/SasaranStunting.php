@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\MengosongkanCacheLaporan;
 use Database\Factories\SasaranStuntingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class SasaranStunting extends Model
 {
     /** @use HasFactory<SasaranStuntingFactory> */
-    use HasFactory;
+    use HasFactory, MengosongkanCacheLaporan;
 
     /**
      * Kolom angka sasaran beserta labelnya, sesuai urutan di formulir dan laporan.

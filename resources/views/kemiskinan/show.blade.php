@@ -291,6 +291,28 @@
         </div>
     </div>
 
+        @if (auth()->user()->hasPermission(\App\Permission::StuntingView) && $keluarga->anaks->isNotEmpty())
+            <div class="panel mb-3">
+                <div class="sec-title"><i class="bi bi-balloon-heart"></i> Anak Terdata di Modul Stunting <span class="badge text-bg-secondary">{{ $keluarga->anaks->count() }}</span></div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Nama Anak</th><th>Usia</th><th>Kategori (TB/U)</th><th>Status Gizi</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach ($keluarga->anaks as $anak)
+                                <tr>
+                                    <td>{{ $anak->nama_anak }}</td>
+                                    <td>{{ $anak->usia_terkini_bulan }} bln</td>
+                                    <td>{{ $anak->pengukuranTerbaru?->hasil_kategori ? str($anak->pengukuranTerbaru->hasil_kategori)->replace('_', ' ')->title() : '-' }}</td>
+                                    <td>{{ $anak->pengukuranTerbaru?->status_gizi ? str($anak->pengukuranTerbaru->status_gizi)->replace('_', ' ')->title() : '-' }}</td>
+                                    <td class="text-end"><a href="{{ route('stunting.show', $anak) }}" class="btn btn-outline-primary btn-sm">Lihat</a></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
+
     <div class="panel mb-3">
         <div class="sec-title"><i class="bi bi-images"></i> Dokumentasi <span class="badge text-bg-secondary">{{ $keluarga->dokumen->count() }}</span></div>
             <div class="row g-3 mb-3">

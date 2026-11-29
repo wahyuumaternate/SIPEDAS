@@ -138,7 +138,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Nomor HP</label>
-                    <input type="text" name="nomor_hp" class="form-control"
+                    <input type="text" inputmode="tel" name="nomor_hp" class="form-control"
                         value="{{ old('nomor_hp', $keluarga?->nomor_hp) }}">
                 </div>
                 <div class="col-md-4">
@@ -535,22 +535,24 @@
         </div>
     </div>
 
-    <div class="d-flex justify-content-between gap-2 mt-3">
-        <button type="button" class="btn btn-outline-secondary" id="btn-tab-prev">
-            <i class="bi bi-arrow-left" aria-hidden="true"></i> Sebelumnya
-        </button>
-        <button type="button" class="btn btn-outline-primary" id="btn-tab-next">
-            Selanjutnya <i class="bi bi-arrow-right" aria-hidden="true"></i>
-        </button>
-    </div>
+    <div class="form-aksi-lapangan">
+        <div class="d-flex justify-content-between gap-2 mt-3">
+            <button type="button" class="btn btn-outline-secondary" id="btn-tab-prev">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Sebelumnya
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="btn-tab-next">
+                Selanjutnya <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </button>
+        </div>
 
-    <div class="d-flex justify-content-end align-items-center gap-2 mt-3 flex-wrap">
-        <span id="status-draft" class="small text-muted me-auto" aria-live="polite"></span>
-        <a href="{{ $isEdit ? route('kemiskinan.show', $keluarga) : route('kemiskinan.index') }}"
-            class="btn btn-outline-secondary">Batal</a>
-        <button type="submit" class="btn btn-primary">
-            <i class="bi bi-save" aria-hidden="true"></i> Simpan Data
-        </button>
+        <div class="d-flex justify-content-end align-items-center gap-2 mt-3 flex-wrap">
+            <span id="status-draft" class="small text-muted me-auto" aria-live="polite"></span>
+            <a href="{{ $isEdit ? route('kemiskinan.show', $keluarga) : route('kemiskinan.index') }}"
+                class="btn btn-outline-secondary">Batal</a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save" aria-hidden="true"></i> Simpan Data
+            </button>
+        </div>
     </div>
 </form>
 
@@ -564,8 +566,13 @@
     @endforeach
 @endif
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('assets/css/form-lapangan.css') }}">
+@endpush
+
 @push('scripts')
     <script src="{{ asset('assets/js/draft-formulir.js') }}"></script>
+    <script src="{{ asset('assets/js/kelengkapan-form.js') }}"></script>
     <script>
         (function() {
             // ===== Navigasi Sebelumnya / Selanjutnya antar tab =====
@@ -691,7 +698,7 @@
                     <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row"><i class="bi bi-trash"></i></button>
                     <div class="row g-2">
                         <div class="col-md-3"><label class="form-label small">NIK</label>
-                            <input type="text" maxlength="16" name="anggota[${i}][nik]" class="form-control form-control-sm" value="${data.nik || ''}"></div>
+                            <input type="text" inputmode="numeric" maxlength="16" name="anggota[${i}][nik]" class="form-control form-control-sm" value="${data.nik || ''}"></div>
                         <div class="col-md-4"><label class="form-label small">Nama Lengkap *</label>
                             <input type="text" name="anggota[${i}][nama_lengkap]" class="form-control form-control-sm" value="${data.nama_lengkap || ''}" data-required-kirim="1"></div>
                         <div class="col-md-2"><label class="form-label small">Jenis Kelamin *</label>

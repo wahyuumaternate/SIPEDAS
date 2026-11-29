@@ -5,12 +5,10 @@ namespace App\Http\Controllers\Kemiskinan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Kemiskinan\StoreVerifikasiRequest;
 use App\Models\AuditLog;
-use App\Models\Kecamatan;
 use App\Models\Keluarga;
 use App\Models\VerifikasiKemiskinan;
-use Illuminate\Contracts\View\View;
+use App\Notifications\DataPerluPerbaikan;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 
 class VerifikasiKemiskinanController extends Controller
 {
@@ -22,29 +20,6 @@ class VerifikasiKemiskinanController extends Controller
     private const TRANSISI_DIIZINKAN = [
         'dalam_verifikasi' => ['valid', 'perlu_perbaikan', 'tidak_valid'],
     ];
-
-    public function index(Request $request): View
-    {
-        $query = Keluarga::query()
-            ->with(['kecamatan', 'desaKelurahan', 'petugas'])
-            ->whereIn('status_data', array_keys(self::TRANSISI_DIIZINKAN));
-
-        if ($status = $request->string('status_data')->trim()->value()) {
-            $query->where('status_data', $status);
-        }
-
-        if ($kecamatanId = $request->integer('kecamatan_id')) {
-            $query->where('kecamatan_id', $kecamatanId);
-        }
-
-        $antrian = $query->oldest('tanggal_pendataan')->paginate(15)->withQueryString();
-
-        return view('kemiskinan.verifikasi.index', [
-            'antrian' => $antrian,
-            'kecamatans' => Kecamatan::where('is_active', true)->orderBy('nama')->get(),
-            'filters' => $request->only(['status_data', 'kecamatan_id']),
-        ]);
-    }
 
     public function store(StoreVerifikasiRequest $request, Keluarga $keluarga): RedirectResponse
     {
@@ -65,6 +40,10 @@ class VerifikasiKemiskinanController extends Controller
             'catatan' => $request->validated('catatan'),
             'tanggal_verifikasi' => now(),
         ]);
+
+        if (in_array($status, ['perlu_perbaikan', 'tidak_valid'], true)) {
+            $keluarga->petugas?->notify(new DataPerluPerbaikan($keluarga->nama_kepala_keluarga, $status, $request->validated('catatan'), route('kemiskinan.show', $keluarga)));
+        }
 
         AuditLog::catat('verifikasi_kemiskinan', 'verify', $keluarga, ['status_data' => $statusLama], ['status_data' => $status], "Mengubah status verifikasi keluarga \"{$keluarga->nama_kepala_keluarga}\" dari {$statusLama} menjadi {$status}.");
 

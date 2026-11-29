@@ -21,9 +21,8 @@ class PengukuranController extends Controller
             'lingkar_lengan_atas' => $request->validated('lingkar_lengan_atas'),
             'petugas_pengukur_id' => $request->user()->id,
             'tempat_pengukuran' => $request->validated('tempat_pengukuran'),
+            'cara_ukur' => $request->validated('cara_ukur'),
             'indikator_antropometri' => 'BB/U, TB/U, BB/TB',
-            'hasil_kategori' => $request->validated('hasil_kategori'),
-            'status_gizi' => $request->validated('status_gizi'),
             'status_bb_u' => $request->validated('status_bb_u'),
         ]);
 

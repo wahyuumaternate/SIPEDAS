@@ -58,6 +58,17 @@
                 <label class="form-label small" for="sampai">Sampai Tanggal</label>
                 <input type="date" class="form-control form-control-sm" id="sampai" name="sampai" value="{{ $filters['sampai'] ?? '' }}">
             </div>
+            @if ($modul === 'kemiskinan' && $daftarPeriodeDesil->isNotEmpty())
+                <div class="col-6 col-md-2">
+                    <label class="form-label small" for="periode_desil">Periode Desil</label>
+                    <select class="form-select form-select-sm" id="periode_desil" name="periode_desil">
+                        <option value="">Terkini</option>
+                        @foreach ($daftarPeriodeDesil as $pilihan)
+                            <option value="{{ $pilihan }}" @selected(($filters['periode_desil'] ?? null) === $pilihan)>{{ \App\Models\RiwayatDesil::label($pilihan) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
             @if ($modul === 'stunting')
                 <div class="col-6 col-md-2">
                     <label class="form-label small" for="tahun">Tahun Sasaran</label>
@@ -129,9 +140,8 @@
         .tabulasi-stunting .tabel-ansit th { background: var(--bs-tertiary-bg); text-align: center; vertical-align: middle; font-size: .72rem; }
         .tabulasi-stunting .tabel-ansit td.angka { text-align: right; font-variant-numeric: tabular-nums; }
         .tabulasi-stunting .tabel-ansit tr.baris-total td { font-weight: 700; }
-        .tabulasi-stunting .grafik-radar { margin: .5rem 0 1rem; }
-        .tabulasi-stunting .grafik-radar-kanvas { position: relative; max-width: 720px; height: 520px; margin: 0 auto; }
-        @media (max-width: 576px) { .tabulasi-stunting .grafik-radar-kanvas { height: 380px; } }
+        .tabulasi-stunting .grafik-capaian { margin: .5rem 0 1rem; }
+        .tabulasi-stunting .grafik-capaian-kanvas { position: relative; width: 100%; height: 480px; }
         .tabulasi-stunting p.keterangan { font-size: .75rem; color: var(--bs-secondary-color); font-style: italic; margin: .75rem 0 0; }
     </style>
 @endpush
@@ -141,87 +151,220 @@
         <script src="{{ asset('assets/js/chart.umd.min.js') }}"></script>
         <script>
             (function () {
-                const kanvas = document.getElementById('grafikRadarStunting');
+                const kanvas = document.getElementById('grafikCapaianStunting');
 
                 if (!kanvas || typeof Chart === 'undefined') {
                     return;
                 }
 
-                const sumbu = JSON.parse(kanvas.dataset.sumbu);
+                const data = JSON.parse(kanvas.dataset.capaian);
+                const kecamatanNama = Object.keys(data[0].kecamatan);
+                const PALET = ['#2563eb', '#0891b2', '#7c3aed', '#db2777', '#ea580c', '#65a30d', '#0d9488', '#9333ea', '#ca8a04'];
+                const warnaCapaian = (p) => (p >= 80 ? '#22c55e' : p >= 50 ? '#f59e0b' : '#ef4444');
+                const persenTeks = (p) => `${p.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+                const kendali = {
+                    kelompok: document.getElementById('capaianKelompok'),
+                    tampilan: document.getElementById('capaianTampilan'),
+                    urut: document.getElementById('capaianUrut'),
+                    tanpaSasaran: document.getElementById('capaianTanpaSasaran'),
+                };
 
-                /** Konfigurasi radar; untukCetak = warna terang, latar putih, tanpa animasi (dipakai untuk PDF). */
-                const konfigurasi = (warnaTeks, untukCetak) => ({
-                    type: 'radar',
-                    data: {
-                        labels: sumbu.map((s) => s.label),
-                        datasets: [
-                            {
-                                label: 'Target',
-                                data: sumbu.map((s) => s.target),
-                                borderColor: '#ff6384',
-                                backgroundColor: 'rgba(255, 99, 132, 0.2)',
-                                pointBackgroundColor: '#ff6384',
-                                borderWidth: 3,
-                            },
-                            {
-                                label: 'Capaian',
-                                data: sumbu.map((s) => s.capaian),
-                                borderColor: '#36a2eb',
-                                backgroundColor: 'rgba(54, 162, 235, 0.2)',
-                                pointBackgroundColor: '#36a2eb',
-                                borderWidth: 3,
-                            },
-                        ],
-                    },
-                    options: {
-                        responsive: !untukCetak,
-                        maintainAspectRatio: false,
-                        animation: untukCetak ? false : { duration: 600 },
-                        devicePixelRatio: untukCetak ? 2 : undefined,
-                        plugins: {
-                            legend: { position: 'top', labels: { color: warnaTeks } },
-                            tooltip: {
-                                callbacks: {
-                                    label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.r.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`,
+                /** Baris yang ditampilkan sesuai pilihan kelompok, urutan, dan penyaringan indikator tanpa sasaran. */
+                function pilihBaris(opsi) {
+                    let baris = data.filter((d) => (!opsi.kelompok || d.kelompok === opsi.kelompok)
+                        && (opsi.tanpaSasaran || (d.total && d.total.sasaran > 0)));
+
+                    if (opsi.urut !== 'laporan') {
+                        const nilai = (d) => (d.total && d.total.sasaran > 0 ? d.total.persen : -1);
+                        baris = [...baris].sort((a, b) => (opsi.urut === 'tertinggi' ? nilai(b) - nilai(a) : nilai(a) - nilai(b)));
+                    }
+
+                    return baris;
+                }
+
+                const namaBaris = (d) => (d.total && d.total.sasaran > 0 ? d.label : `${d.label} (belum ada sasaran)`);
+
+                /** Pecah label panjang menjadi beberapa baris agar tidak terpotong. */
+                const bungkus = (teks, maks = 34) => {
+                    const hasil = [];
+                    let sekarang = '';
+                    String(teks).split(' ').forEach((kata) => {
+                        if ((sekarang + ' ' + kata).trim().length > maks) {
+                            hasil.push(sekarang.trim());
+                            sekarang = kata;
+                        } else {
+                            sekarang = (sekarang + ' ' + kata).trim();
+                        }
+                    });
+                    hasil.push(sekarang.trim());
+
+                    return hasil;
+                };
+
+                function susunDataset(baris, opsi) {
+                    const nilai = (x) => (x && x.sasaran > 0 ? x.persen : null);
+
+                    if (opsi.tampilan === 'agregat') {
+                        const angka = baris.map((d) => nilai(d.total));
+
+                        return [{
+                            label: 'Agregat kota',
+                            data: angka,
+                            backgroundColor: angka.map((p) => (p === null ? 'transparent' : warnaCapaian(p))),
+                            meta: baris.map((d) => d.total),
+                        }];
+                    }
+
+                    return [
+                        { label: 'Agregat kota', data: baris.map((d) => nilai(d.total)), backgroundColor: '#111827', meta: baris.map((d) => d.total) },
+                        ...kecamatanNama.map((nama, i) => ({
+                            label: nama,
+                            data: baris.map((d) => nilai(d.kecamatan[nama])),
+                            backgroundColor: PALET[i % PALET.length],
+                            meta: baris.map((d) => d.kecamatan[nama]),
+                        })),
+                    ];
+                }
+
+                /** Konfigurasi grafik; untukCetak = warna terang, latar putih, tanpa animasi (dipakai untuk PNG/PDF). */
+                function konfigurasi(opsi, warnaTeks, untukCetak) {
+                    const baris = pilihBaris(opsi);
+                    const datasets = susunDataset(baris, opsi);
+
+                    return {
+                        type: 'bar',
+                        data: { labels: baris.map((d) => bungkus(namaBaris(d))), datasets },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: !untukCetak,
+                            maintainAspectRatio: false,
+                            animation: untukCetak ? false : { duration: 400 },
+                            devicePixelRatio: untukCetak ? 2 : undefined,
+                            layout: { padding: { right: opsi.tampilan === 'agregat' ? 120 : 60 } },
+                            categoryPercentage: 0.85,
+                            plugins: {
+                                legend: { display: opsi.tampilan === 'kecamatan', position: 'top', labels: { color: warnaTeks } },
+                                tooltip: {
+                                    callbacks: {
+                                        label: (ctx) => {
+                                            const m = ctx.dataset.meta[ctx.dataIndex];
+
+                                            return m && m.sasaran > 0
+                                                ? `${ctx.dataset.label}: ${persenTeks(m.persen)} (${m.jml.toLocaleString('id-ID')} dari ${m.sasaran.toLocaleString('id-ID')})`
+                                                : `${ctx.dataset.label}: belum ada sasaran`;
+                                        },
+                                    },
                                 },
                             },
-                        },
-                        scales: {
-                            r: {
-                                min: 0,
-                                max: 100,
-                                ticks: { stepSize: 10, backdropColor: 'transparent', color: '#888' },
-                                pointLabels: { color: warnaTeks, font: { size: 11 } },
-                                grid: { color: 'rgba(136, 136, 136, 0.25)' },
-                                angleLines: { color: 'rgba(136, 136, 136, 0.25)' },
+                            scales: {
+                                x: { min: 0, max: 100, ticks: { stepSize: 20, color: '#888', callback: (v) => `${v}%` }, grid: { color: 'rgba(136,136,136,.25)' } },
+                                y: { ticks: { color: warnaTeks, font: { size: 11 } }, grid: { display: false } },
                             },
                         },
-                    },
-                    plugins: untukCetak ? [{
-                        id: 'latarPutih',
-                        beforeDraw: (chart) => {
-                            const { ctx, width, height } = chart;
-                            ctx.save();
-                            ctx.fillStyle = '#ffffff';
-                            ctx.fillRect(0, 0, width, height);
-                            ctx.restore();
-                        },
-                    }] : [],
+                        plugins: [
+                            {
+                                id: 'angkaDiUjung',
+                                afterDatasetsDraw(chart) {
+                                    const { ctx } = chart;
+                                    ctx.save();
+                                    ctx.font = '11px sans-serif';
+                                    ctx.fillStyle = warnaTeks;
+                                    ctx.textBaseline = 'middle';
+                                    chart.data.datasets.forEach((set, di) => {
+                                        chart.getDatasetMeta(di).data.forEach((bar, i) => {
+                                            const m = set.meta[i];
+                                            if (!m || m.sasaran <= 0) {
+                                                return;
+                                            }
+                                            if (opsi.tampilan === 'agregat') {
+                                                ctx.fillText(`${persenTeks(m.persen)} (${m.jml.toLocaleString('id-ID')}/${m.sasaran.toLocaleString('id-ID')})`, bar.x + 5, bar.y);
+                                            } else if (m.persen > 0) {
+                                                ctx.fillText(persenTeks(m.persen), bar.x + 5, bar.y);
+                                            }
+                                        });
+                                    });
+                                    ctx.restore();
+                                },
+                            },
+                            ...(untukCetak ? [{
+                                id: 'latarPutih',
+                                beforeDraw: (chart) => {
+                                    chart.ctx.save();
+                                    chart.ctx.fillStyle = '#ffffff';
+                                    chart.ctx.fillRect(0, 0, chart.width, chart.height);
+                                    chart.ctx.restore();
+                                },
+                            }] : []),
+                        ],
+                    };
+                }
+
+                const bacaOpsi = () => ({
+                    kelompok: kendali.kelompok.value,
+                    tampilan: kendali.tampilan.value,
+                    urut: kendali.urut.value,
+                    tanpaSasaran: kendali.tanpaSasaran.checked,
                 });
 
-                window.grafikRadarStunting = new Chart(kanvas, konfigurasi(getComputedStyle(document.body).color, false));
+                /** Tinggi kanvas mengikuti jumlah batang agar tetap terbaca. */
+                const tinggiUntuk = (opsi) => {
+                    const jumlah = pilihBaris(opsi).length;
+                    const perBaris = opsi.tampilan === 'kecamatan' ? 12 * (kecamatanNama.length + 1) + 16 : 34;
 
-                /** Gambar PNG versi cetak untuk dikirim ke export PDF. */
-                window.gambarRadarUntukPdf = function () {
+                    return Math.max(220, jumlah * perBaris + 70);
+                };
+
+                let grafik = null;
+                function gambar() {
+                    const opsi = bacaOpsi();
+                    kanvas.parentElement.style.height = `${tinggiUntuk(opsi)}px`;
+                    document.getElementById('capaianLegenda').style.display = opsi.tampilan === 'agregat' ? '' : 'none';
+                    if (grafik) {
+                        grafik.destroy();
+                    }
+                    grafik = new Chart(kanvas, konfigurasi(opsi, getComputedStyle(document.body).color, false));
+                }
+
+                Object.values(kendali).forEach((el) => el.addEventListener('change', gambar));
+                gambar();
+
+                /** Gambar PNG (latar putih) sesuai pilihan saat ini; dipakai tombol PNG dan export PDF. */
+                function gambarCetak(opsi) {
                     const kanvasCetak = document.createElement('canvas');
-                    kanvasCetak.width = 760;
-                    kanvasCetak.height = 600;
-                    const grafikCetak = new Chart(kanvasCetak, konfigurasi('#555555', true));
-                    const gambar = grafikCetak.toBase64Image('image/png', 1);
+                    kanvasCetak.width = 800;
+                    kanvasCetak.height = tinggiUntuk(opsi);
+                    const grafikCetak = new Chart(kanvasCetak, konfigurasi(opsi, '#333333', true));
+                    const hasil = grafikCetak.toBase64Image('image/png', 1);
                     grafikCetak.destroy();
 
-                    return gambar;
+                    return hasil;
+                }
+
+                // PDF selalu memakai ringkasan agregat seluruh indikator ber-sasaran.
+                window.gambarRadarUntukPdf = () => gambarCetak({ kelompok: '', tampilan: 'agregat', urut: 'laporan', tanpaSasaran: false });
+
+                const unduh = (url, nama) => {
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = nama;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
                 };
+
+                document.getElementById('capaianPng').addEventListener('click', () => unduh(gambarCetak(bacaOpsi()), 'capaian-layanan-stunting.png'));
+
+                document.getElementById('capaianCsv').addEventListener('click', () => {
+                    const opsi = bacaOpsi();
+                    const sel = (v) => `"${String(v).replace(/"/g, '""')}"`;
+                    const baris = [['Kelompok', 'Indikator', 'Wilayah', 'Jumlah', 'Sasaran', 'Persen'].map(sel).join(',')];
+                    pilihBaris(opsi).forEach((d) => {
+                        const tulis = (wilayah, x) => baris.push([d.kelompokLabel, d.label, wilayah, x ? x.jml : '', x ? x.sasaran : '', x && x.sasaran > 0 ? x.persen : ''].map(sel).join(','));
+                        tulis('Agregat kota', d.total);
+                        kecamatanNama.forEach((nama) => tulis(nama, d.kecamatan[nama]));
+                    });
+                    unduh(URL.createObjectURL(new Blob(['\ufeff' + baris.join('\r\n')], { type: 'text/csv;charset=utf-8' })), 'capaian-layanan-stunting.csv');
+                });
             })();
 
             (function () {

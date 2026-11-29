@@ -5,12 +5,14 @@ use App\Models\DesaKelurahan;
 use App\Models\Kecamatan;
 use App\Models\Keluarga;
 use App\Models\Pengukuran;
+use App\Models\RiwayatDesil;
 use App\Models\RiwayatKehamilan;
 use App\Models\RiwayatKesehatan;
 use App\Models\Role;
 use App\Models\SasaranStunting;
 use App\Models\User;
 use App\Permission;
+use Illuminate\Support\Sleep;
 
 function userLaporan(array $permissions): User
 {
@@ -204,20 +206,25 @@ it('membatasi tabulasi dtsen sesuai filter kecamatan', function () {
         ->and($tabulasi['total']['jumlah']['kk'])->toBe(1);
 });
 
-it('menampilkan grafik radar chart.js hanya untuk indikator yang memiliki data', function () {
+it('menampilkan grafik capaian chart.js dengan data agregat dan per kecamatan', function () {
     $user = userLaporan([Permission::StuntingView->value]);
     Pengukuran::factory()->create();
 
     $response = $this->actingAs($user)->get(route('laporan.index', ['modul' => 'stunting']));
 
     $response->assertOk()
-        ->assertSee('id="grafikRadarStunting"', false)
+        ->assertSee('id="grafikCapaianStunting"', false)
+        ->assertSee('id="capaianKelompok"', false)
         ->assertSee('assets/js/chart.umd.min.js', false);
 
-    preg_match("/data-sumbu='([^']+)'/", $response->getContent(), $cocok);
-    $label = collect(json_decode(html_entity_decode($cocok[1]), true))->pluck('label');
+    preg_match("/data-capaian='([^']+)'/", $response->getContent(), $cocok);
+    $data = collect(json_decode(html_entity_decode($cocok[1]), true));
 
-    expect($label)->toContain('Balita dipantau')->not->toContain('TTD Rematri');
+    expect($data->pluck('label'))->toContain('Balita dipantau', 'TTD Rematri');
+    expect($data->firstWhere('kunci', 'balita.dipantau'))
+        ->toHaveKeys(['kelompokLabel', 'total', 'kecamatan'])
+        ->and($data->firstWhere('kunci', 'balita.dipantau')['total']['sasaran'])->toBeGreaterThan(0);
+    expect($data->firstWhere('kunci', 'remaja_putri.ttd')['total'])->toBeNull();
 });
 
 it('menerima gambar grafik png dari browser saat export pdf stunting lewat post', function (string $gambar) {
@@ -315,4 +322,53 @@ it('memakai data sasaran tahun terpilih untuk demografi dan capaian remaja putri
         ->viewData('tabulasiStunting');
 
     expect($tahunLain['demografi']->firstWhere('nama', 'Moti')['nilai']['penduduk'])->toBeNull();
+});
+
+it('memakai cache tabulasi dan menghapusnya otomatis saat data berubah', function () {
+    $user = User::factory()->create();
+    $desa = DesaKelurahan::factory()->create();
+    Keluarga::factory()->create(['kecamatan_id' => $desa->kecamatan_id, 'desa_kelurahan_id' => $desa->id, 'desil' => 1, 'status_dtsen' => 'aktif', 'jumlah_anggota_keluarga' => 3]);
+
+    $ambil = fn () => $this->actingAs($user)->get(route('laporan.index', ['modul' => 'kemiskinan']))->viewData('tabulasiDtsen')['total']['jumlah']['kk'];
+
+    expect($ambil())->toBe(1);
+
+    Sleep::usleep(1_100_000);
+    Keluarga::factory()->create(['kecamatan_id' => $desa->kecamatan_id, 'desa_kelurahan_id' => $desa->id, 'desil' => 2, 'status_dtsen' => 'aktif', 'jumlah_anggota_keluarga' => 2]);
+
+    expect($ambil())->toBe(2);
+});
+
+it('mencatat riwayat desil per periode dan mencetak tabulasi periode lampau', function () {
+    $user = User::factory()->create();
+    $desa = DesaKelurahan::factory()->create();
+    $keluarga = Keluarga::factory()->create(['kecamatan_id' => $desa->kecamatan_id, 'desa_kelurahan_id' => $desa->id, 'desil' => 1, 'status_dtsen' => 'aktif', 'jumlah_anggota_keluarga' => 3]);
+
+    $this->travelTo(now()->subMonths(6));
+    $periodeLalu = RiwayatDesil::periodeSekarang();
+    $keluarga->update(['desil' => 2]);
+    $this->travelBack();
+    $keluarga->update(['desil' => 4]);
+
+    expect($keluarga->riwayatDesil()->pluck('desil', 'periode')->all())->toMatchArray([$periodeLalu => 2, RiwayatDesil::periodeSekarang() => 4]);
+
+    $total = fn (?string $periode) => $this->actingAs($user)
+        ->get(route('laporan.index', ['modul' => 'kemiskinan', 'periode_desil' => $periode]))
+        ->viewData('tabulasiDtsen')['total'];
+
+    expect($total($periodeLalu)['desil_2']['kk'])->toBe(1);
+    expect($total($periodeLalu)['desil_4']['kk'])->toBe(0);
+    expect($total(null)['desil_4']['kk'])->toBe(1);
+});
+
+it('menampilkan anak yang perlu diukur ulang di dashboard petugas', function () {
+    $user = User::factory()->create();
+    $lama = Anak::factory()->create(['petugas_id' => $user->id, 'status_pemantauan' => 'aktif', 'nama_anak' => 'Anak Lama']);
+    Pengukuran::factory()->create(['anak_id' => $lama->id, 'tanggal_pengukuran' => now()->subDays(120), 'hasil_kategori' => 'normal']);
+    $baru = Anak::factory()->create(['petugas_id' => $user->id, 'status_pemantauan' => 'aktif', 'nama_anak' => 'Anak Baru']);
+    Pengukuran::factory()->create(['anak_id' => $baru->id, 'tanggal_pengukuran' => now()->subDays(10), 'hasil_kategori' => 'normal']);
+
+    $jatuhTempo = $this->actingAs($user)->get(route('dashboard'))->assertOk()->viewData('perluTindakan')['jatuh_tempo'];
+
+    expect(array_column($jatuhTempo, 'nama'))->toBe(['Anak Lama']);
 });

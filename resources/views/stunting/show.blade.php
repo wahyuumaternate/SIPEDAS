@@ -128,7 +128,8 @@
                                 <dt>Tempat, Tanggal Lahir</dt><dd>{{ $anak->tempat_lahir }}, {{ optional($anak->tanggal_lahir)->format('d M Y') }}</dd>
                                 <dt>Nama Ayah / Ibu</dt><dd>{{ $anak->nama_ayah }} / {{ $anak->nama_ibu }}</dd>
                                 <dt>Nomor HP Orang Tua</dt><dd>{{ $anak->nomor_hp_orang_tua ?: '-' }}</dd>
-                                <dt>Alamat</dt><dd>{{ $anak->alamat }}</dd>
+                                <dt>Alamat</dt><dd>{{ $anak->alamat }}@if ($anak->rt || $anak->rw) (RT {{ $anak->rt ?: '-' }}/RW {{ $anak->rw ?: '-' }})@endif</dd>
+                                <dt>Puskesmas / Posyandu</dt><dd>{{ $anak->puskesmas ?: '-' }} / {{ $anak->posyandu ?: '-' }}</dd>
                                 <dt>Wilayah</dt><dd>{{ $anak->desaKelurahan?->nama }}, {{ $anak->kecamatan?->nama }}</dd>
                             </dl>
             </div>
@@ -224,6 +225,7 @@
                         @if ($sht->penyakit_bawaan) <span class="badge text-bg-danger">Penyakit Bawaan: {{ $sht->jenis_penyakit_bawaan }}</span> @endif
                         @if ($sht->riwayat_rawat_inap) <span class="badge text-bg-warning">Pernah Rawat Inap</span> @endif
                     </dd>
+                    <dt>Vitamin A / KPSP</dt><dd>{{ $sht->jumlah_vitamin_a ?? '-' }}x / {{ $sht->hasil_kpsp ? ucfirst($sht->hasil_kpsp) : '-' }}</dd>
                     <dt>Akses Pelayanan Kesehatan</dt><dd>{{ $sht->akses_pelayanan_kesehatan ? 'Ya' : 'Tidak' }}</dd>
                     <dt>Layanan Diterima</dt>
                     <dd>
@@ -233,6 +235,9 @@
                             'oralit_zinc' => 'Oralit & Zinc',
                             'obat_cacing' => 'Obat Cacing',
                             'memiliki_jkn' => 'JKN',
+                            'memiliki_buku_kia' => 'Buku KIA',
+                            'ikut_kelas_ibu_balita' => 'Kelas Ibu Balita',
+                            'penerima_mbg' => 'MBG',
                         ])->filter(fn ($label, $kolom) => $sht->{$kolom}))
                         @forelse ($layanan as $label)
                             <span class="badge text-bg-success">{{ $label }}</span>
@@ -288,11 +293,59 @@
         </div>
     </div>
 
+    @if ($kurvaWho && $titikPertumbuhan->isNotEmpty())
+        <div class="panel mb-3">
+            <div class="sec-title"><i class="bi bi-graph-up"></i> Grafik Pertumbuhan (Standar WHO)</div>
+            <div class="row g-3">
+                <div class="col-lg-6"><canvas id="grafikTbU" height="260" aria-label="Grafik tinggi badan menurut umur"></canvas></div>
+                <div class="col-lg-6"><canvas id="grafikBbU" height="260" aria-label="Grafik berat badan menurut umur"></canvas></div>
+            </div>
+            <p class="text-muted small mt-2 mb-0">Garis putus-putus: −3 SD, −2 SD, median, dan +2 SD standar WHO. Titik biru adalah hasil pengukuran anak.</p>
+        </div>
+        @push('scripts')
+            <script src="{{ asset('assets/js/chart.umd.min.js') }}"></script>
+            <script>
+                (function () {
+                    const kurva = @json($kurvaWho);
+                    const titik = @json($titikPertumbuhan);
+                    const warna = ['#ef4444', '#f97316', '#22c55e', '#f97316'];
+                    const nama = ['−3 SD', '−2 SD', 'Median', '+2 SD'];
+
+                    function gambar(id, kunci, kolom, sumbuY) {
+                        const datasets = [0, 1, 2, 3].map((i) => ({
+                            label: nama[i],
+                            data: kurva[kunci].map((v, bulan) => ({ x: bulan, y: v[i] })),
+                            borderColor: warna[i], borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false,
+                        }));
+                        datasets.push({
+                            label: 'Anak', data: titik.map((t) => ({ x: t.bulan, y: t[kolom] })),
+                            borderColor: '#2563eb', backgroundColor: '#2563eb', borderWidth: 2.5, pointRadius: 4, tension: 0.2,
+                        });
+                        new Chart(document.getElementById(id), {
+                            type: 'line', data: { datasets },
+                            options: {
+                                responsive: true, parsing: false,
+                                scales: {
+                                    x: { type: 'linear', min: 0, max: 60, title: { display: true, text: 'Umur (bulan)' } },
+                                    y: { title: { display: true, text: sumbuY } },
+                                },
+                                plugins: { legend: { position: 'bottom' } },
+                            },
+                        });
+                    }
+
+                    gambar('grafikTbU', 'tbu', 'tb', 'Tinggi/panjang badan (cm)');
+                    gambar('grafikBbU', 'bbu', 'bb', 'Berat badan (kg)');
+                })();
+            </script>
+        @endpush
+    @endif
+
     <div class="panel mb-3">
         <div class="sec-title"><i class="bi bi-rulers"></i> Pengukuran <span class="badge text-bg-secondary">{{ $anak->pengukurans->count() }}</span></div>
             <div class="table-responsive mb-3">
                 <table class="table table-sm table-hover align-middle mb-0 show-table">
-                    <thead><tr><th>Tanggal</th><th>Usia</th><th>BB (kg)</th><th>TB/PB (cm)</th><th>LK (cm)</th><th>LILA (cm)</th><th>Kategori</th><th>Status Gizi</th><th>BB/U</th><th>Petugas</th><th></th></tr></thead>
+                    <thead><tr><th>Tanggal</th><th>Usia</th><th>BB (kg)</th><th>TB/PB (cm)</th><th>LK (cm)</th><th>LILA (cm)</th><th>Kategori (TB/U)</th><th>Status Gizi (BB/TB)</th><th>BB/U</th><th>Cara Ukur</th><th>Naik BB</th><th>Petugas</th><th></th></tr></thead>
                     <tbody>
                         @forelse ($anak->pengukurans as $p)
                             <tr>
@@ -302,9 +355,11 @@
                                 <td>{{ $p->panjang_tinggi_badan }}</td>
                                 <td>{{ $p->lingkar_kepala }}</td>
                                 <td>{{ $p->lingkar_lengan_atas }}</td>
-                                <td>{{ $p->hasil_kategori ? str($p->hasil_kategori)->replace('_', ' ')->title() : '-' }}</td>
-                                <td>{{ $p->status_gizi ? str($p->status_gizi)->replace('_', ' ')->title() : '-' }}</td>
-                                <td>{{ $p->status_bb_u ? config('referensi.status_bb_u.'.$p->status_bb_u, $p->status_bb_u) : '-' }}</td>
+                                <td>{{ $p->hasil_kategori ? str($p->hasil_kategori)->replace('_', ' ')->title() : '-' }}@if ($p->zscore_tb_u !== null) <span class="text-muted small">(z {{ $p->zscore_tb_u }})</span>@endif</td>
+                                <td>{{ $p->status_gizi ? str($p->status_gizi)->replace('_', ' ')->title() : '-' }}@if ($p->zscore_bb_tb !== null) <span class="text-muted small">(z {{ $p->zscore_bb_tb }})</span>@endif</td>
+                                <td>{{ $p->status_bb_u ? config('referensi.status_bb_u.'.$p->status_bb_u, $p->status_bb_u) : '-' }}@if ($p->zscore_bb_u !== null) <span class="text-muted small">(z {{ $p->zscore_bb_u }})</span>@endif</td>
+                                <td>{{ $p->cara_ukur ? ucfirst($p->cara_ukur) : '-' }}</td>
+                                <td>{{ $p->naik_berat_badan === null ? '-' : ($p->naik_berat_badan ? 'N' : 'T') }}</td>
                                 <td>{{ $p->petugasPengukur?->nama }}</td>
                                 <td>
                                     <form method="POST" action="{{ route('stunting.pengukuran.destroy', [$anak, $p]) }}"
@@ -341,24 +396,15 @@
                     <input type="number" min="0" step="0.01" name="lingkar_kepala" class="form-control form-control-sm">
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small">Kategori</label>
-                    <select name="hasil_kategori" class="form-select form-select-sm">
+                    <label class="form-label small">Cara Ukur</label>
+                    <select name="cara_ukur" class="form-select form-select-sm">
                         <option value="">Pilih</option>
-                        <option value="normal">Normal</option>
-                        <option value="stunting_ringan">Stunting Ringan</option>
-                        <option value="stunting_sedang">Stunting Sedang</option>
-                        <option value="stunting_berat">Stunting Berat</option>
+                        <option value="terlentang">Terlentang</option>
+                        <option value="berdiri">Berdiri</option>
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small">Status Gizi (BB/TB)</label>
-                    <select name="status_gizi" class="form-select form-select-sm">
-                        <option value="">Pilih</option>
-                        <option value="gizi_buruk">Gizi Buruk</option>
-                        <option value="gizi_kurang">Gizi Kurang</option>
-                        <option value="gizi_baik">Gizi Baik</option>
-                        <option value="gizi_lebih">Gizi Lebih</option>
-                    </select>
+                    <p class="form-text small mb-0"><i class="bi bi-calculator"></i> Kategori stunting (TB/U) dan status gizi (BB/TB) dihitung otomatis dari umur, jenis kelamin, berat, dan tinggi badan (standar WHO).</p>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small">Status BB/U</label>
@@ -374,6 +420,16 @@
                 </div>
             </form>
     </div>
+
+        @if ($anak->keluarga && auth()->user()->hasPermission(\App\Permission::KemiskinanView))
+            <div class="panel mb-3">
+                <div class="sec-title"><i class="bi bi-house-heart"></i> Keluarga (Modul Kemiskinan)</div>
+                <p class="mb-0">
+                    <a href="{{ route('kemiskinan.show', $anak->keluarga) }}">{{ $anak->keluarga->nama_kepala_keluarga }}</a>
+                    <span class="text-muted small">· KK {{ $anak->keluarga->nomor_kk }} · Desil {{ $anak->keluarga->desil ?? '-' }}</span>
+                </p>
+            </div>
+        @endif
 
     <div class="panel mb-3">
         <div class="sec-title"><i class="bi bi-images"></i> Dokumentasi <span class="badge text-bg-secondary">{{ $anak->dokumen->count() }}</span></div>

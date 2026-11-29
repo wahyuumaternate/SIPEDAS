@@ -23,12 +23,6 @@
                 @include('profile.partials.update-password-form')
             </section>
         </div>
-
-        <div class="col-12 col-lg-6">
-            <section class="panel p-3">
-                @include('profile.partials.delete-user-form')
-            </section>
-        </div>
     </div>
 
 @endsection

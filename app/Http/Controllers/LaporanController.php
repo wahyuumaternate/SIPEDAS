@@ -6,8 +6,10 @@ use App\Models\Anak;
 use App\Models\DesaKelurahan;
 use App\Models\Kecamatan;
 use App\Models\Keluarga;
+use App\Models\RiwayatDesil;
 use App\Models\SasaranStunting;
 use App\Permission;
+use App\Support\CacheLaporan;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -175,11 +177,11 @@ class LaporanController extends Controller
             403
         );
 
-        $filters = $request->only(['kecamatan_id', 'desa_kelurahan_id', 'status_data', 'dari', 'sampai']);
+        $filters = $request->only(['kecamatan_id', 'desa_kelurahan_id', 'status_data', 'dari', 'sampai', 'periode_desil']);
 
         $tabulasi = $modul === 'kemiskinan'
-            ? ['tabulasiDtsen' => $this->tabulasiDtsen($filters)]
-            : ['tabulasiStunting' => $this->tabulasiStunting($filters, $this->tahunSasaran($request))];
+            ? ['tabulasiDtsen' => CacheLaporan::ambil('dtsen', $filters, fn () => $this->tabulasiDtsen($filters))]
+            : ['tabulasiStunting' => CacheLaporan::ambil('stunting', [$filters, $this->tahunSasaran($request)], fn () => $this->tabulasiStunting($filters, $this->tahunSasaran($request)))];
 
         return view('laporan.index', [
             'modul' => $modul,
@@ -191,6 +193,7 @@ class LaporanController extends Controller
             'filters' => $filters,
             'periode' => $request->string('periode')->trim()->limit(100, '')->value(),
             'tahun' => $this->tahunSasaran($request),
+            'daftarPeriodeDesil' => RiwayatDesil::query()->distinct()->orderByDesc('periode')->pluck('periode'),
             'daftarTahun' => range((int) now()->year + 1, (int) now()->year - 5),
             'statusLabel' => self::STATUS_LABEL,
             ...$tabulasi,
@@ -211,21 +214,21 @@ class LaporanController extends Controller
             403
         );
 
-        $filters = $request->only(['kecamatan_id', 'desa_kelurahan_id', 'status_data', 'dari', 'sampai']);
+        $filters = $request->only(['kecamatan_id', 'desa_kelurahan_id', 'status_data', 'dari', 'sampai', 'periode_desil']);
         $periode = $request->string('periode')->trim()->limit(100, '')->value();
         $waktu = now()->format('Ymd-His');
 
         if ($modul === 'kemiskinan') {
             return Pdf::loadView('laporan.pdf-dtsen', [
                 'periode' => $periode,
-                'tabulasi' => $this->tabulasiDtsen($filters),
+                'tabulasi' => CacheLaporan::ambil('dtsen', $filters, fn () => $this->tabulasiDtsen($filters)),
             ])->setPaper('a4', 'landscape')->download('tabulasi-dtsen-'.$waktu.'.pdf');
         }
 
         return Pdf::loadView('laporan.pdf-tabulasi-stunting', [
             'periode' => $periode,
             'tahun' => $this->tahunSasaran($request),
-            'tabulasi' => $this->tabulasiStunting($filters, $this->tahunSasaran($request)),
+            'tabulasi' => CacheLaporan::ambil('stunting', [$filters, $this->tahunSasaran($request)], fn () => $this->tabulasiStunting($filters, $this->tahunSasaran($request))),
             'grafikRadar' => $this->gambarGrafikValid($request->input('grafik_radar')),
         ])->setPaper('a4', 'portrait')->download('tabulasi-stunting-'.$waktu.'.pdf');
     }
@@ -251,10 +254,17 @@ class LaporanController extends Controller
             'nonaktif' => "keluargas.status_dtsen = 'nonaktif'",
         ];
 
+        // Periode lampau: pakai desil snapshot periode tersebut, dan hanya KK yang tercatat pada periode itu.
+        $periodeDesil = $filters['periode_desil'] ?? null;
+        if ($periodeDesil) {
+            $kondisi = array_map(fn (string $syarat) => str_replace('keluargas.desil', 'rd.desil', $syarat), $kondisi);
+        }
+
         $select = collect($kondisi)->map(fn (string $syarat, string $kunci) => "SUM(CASE WHEN {$syarat} THEN 1 ELSE 0 END) AS {$kunci}_kk, "
             ."SUM(CASE WHEN {$syarat} THEN keluargas.jumlah_anggota_keluarga ELSE 0 END) AS {$kunci}_jiwa")->implode(', ');
 
         $agregat = $this->terapkanFilter(Keluarga::query(), $filters)
+            ->when($periodeDesil, fn (Builder $q) => $q->join('riwayat_desils as rd', fn ($j) => $j->on('rd.keluarga_id', '=', 'keluargas.id')->where('rd.periode', $periodeDesil)))
             ->selectRaw('keluargas.desa_kelurahan_id, '.$select)
             ->groupBy('keluargas.desa_kelurahan_id')
             ->get()
@@ -365,6 +375,7 @@ class LaporanController extends Controller
             'prevalensi' => [
                 'desa' => $desaKelurahans->map(fn (DesaKelurahan $desa) => [
                     'nama' => $desa->nama,
+                    'jenis' => $desa->jenis,
                     ...$this->hitungPrevalensi($anakPerDesa->get($desa->id, collect())),
                 ])->values(),
                 'total' => $this->hitungPrevalensi($anakDalamWilayah),

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\MembatasiWilayah;
+use App\Models\Concerns\MengosongkanCacheLaporan;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,13 +14,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Anak extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, MembatasiWilayah, MengosongkanCacheLaporan, SoftDeletes;
 
     protected $fillable = [
-        'kode_pendataan', 'nik_anak', 'memiliki_akta_kelahiran', 'nomor_kk', 'nama_anak', 'jenis_kelamin', 'anak_ke',
+        'kode_pendataan', 'nik_anak', 'memiliki_akta_kelahiran', 'nomor_kk', 'keluarga_id', 'anggota_keluarga_id', 'nama_anak', 'jenis_kelamin', 'anak_ke',
         'tempat_lahir', 'tanggal_lahir', 'usia_bulan',
         'nama_ayah', 'nama_ibu', 'nomor_hp_orang_tua',
-        'alamat', 'kecamatan_id', 'desa_kelurahan_id',
+        'alamat', 'rt', 'rw', 'kecamatan_id', 'desa_kelurahan_id', 'puskesmas', 'posyandu',
         'petugas_id', 'tanggal_input', 'status_data', 'tanggal_pendataan',
         'status_pemantauan', 'alasan_nonaktif', 'tanggal_nonaktif',
     ];
@@ -31,6 +33,29 @@ class Anak extends Model
         'tanggal_input' => 'datetime',
         'tanggal_pendataan' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // Tautkan ke keluarga (modul Kemiskinan) berdasarkan No. KK, serta ke anggota yang cocok bila ada.
+        static::saving(function (self $anak) {
+            if (! $anak->nomor_kk || (! $anak->isDirty('nomor_kk') && $anak->keluarga_id)) {
+                return;
+            }
+
+            $keluarga = Keluarga::withoutGlobalScopes()->where('nomor_kk', $anak->nomor_kk)->latest('id')->first();
+            $anak->keluarga_id = $keluarga?->id;
+            $anak->anggota_keluarga_id = $keluarga?->anggotaKeluarga()
+                ->where('hubungan_keluarga', 'anak')
+                ->where(fn ($q) => $q->when($anak->nik_anak, fn ($q) => $q->where('nik', $anak->nik_anak))
+                    ->orWhere(fn ($q) => $q->where('nama_lengkap', $anak->nama_anak)->whereDate('tanggal_lahir', $anak->tanggal_lahir)))
+                ->value('id');
+        });
+    }
+
+    public function keluarga(): BelongsTo
+    {
+        return $this->belongsTo(Keluarga::class)->withoutGlobalScopes();
+    }
 
     public function kecamatan(): BelongsTo
     {

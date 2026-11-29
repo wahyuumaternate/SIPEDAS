@@ -11,6 +11,104 @@
         'description' => 'Pantau progres pendataan kemiskinan ekstrem dan stunting Kota Ternate secara real-time.',
     ])
 
+    @if ($kpiPimpinan)
+        <section class="mb-3" aria-label="Ringkasan pimpinan">
+            <div class="row g-3 mb-3">
+                @foreach ([['prevalensi', 'Prevalensi stunting', 'bi-activity'], ['desil12', 'KK desil 1–2', 'bi-house-exclamation'], ['valid', 'Data valid', 'bi-patch-check'], ['terpantau', 'Anak terpantau', 'bi-clipboard2-pulse']] as [$kunci, $judul, $ikon])
+                    <div class="col-6 col-lg-3">
+                        <div class="panel p-3 h-100">
+                            <p class="text-muted small mb-1"><i class="bi {{ $ikon }}"></i> {{ $judul }}</p>
+                            <p class="h3 mb-0">{{ $kpiPimpinan['kpi'][$kunci]['nilai'] }}%</p>
+                            <p class="small text-muted mb-0">{{ $kpiPimpinan['kpi'][$kunci]['catatan'] }}</p>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            <div class="row g-3">
+                <div class="col-lg-7">
+                    <div class="panel p-3 h-100">
+                        <h2 class="h6">Data baru per bulan</h2>
+                        <canvas id="grafikTrenPimpinan" height="120" aria-label="Tren data baru per bulan"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="panel p-3 h-100">
+                        <h2 class="h6">5 desa/kelurahan prevalensi stunting tertinggi</h2>
+                        <ol class="mb-0 ps-3">
+                            @forelse ($kpiPimpinan['desaTertinggi'] as $desa)
+                                <li>{{ $desa->nama }} <strong>{{ $desa->persen }}%</strong> <span class="text-muted small">({{ $desa->kasus }}/{{ $desa->diukur }})</span></li>
+                            @empty
+                                <li class="text-muted list-unstyled">Belum ada kasus tercatat.</li>
+                            @endforelse
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+        @push('scripts')
+            <script src="{{ asset('assets/js/chart.umd.min.js') }}"></script>
+            <script>
+                (function () {
+                    const tren = @json($kpiPimpinan['tren']);
+                    new Chart(document.getElementById('grafikTrenPimpinan'), {
+                        type: 'bar',
+                        data: {
+                            labels: tren.map((t) => t.bulan),
+                            datasets: [
+                                { label: 'Keluarga', data: tren.map((t) => t.keluarga), backgroundColor: '#2563eb' },
+                                { label: 'Anak', data: tren.map((t) => t.anak), backgroundColor: '#22c55e' },
+                            ],
+                        },
+                        options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { position: 'bottom' } } },
+                    });
+                })();
+            </script>
+        @endpush
+    @endif
+
+    @if (! empty($perluTindakan['perbaikan']) || ! empty($perluTindakan['jatuh_tempo']) || ($perluTindakan['antrian']['jumlah'] ?? 0) > 0 || $perluTindakan['draft'] > 0)
+        <section class="panel p-3 mb-3" aria-label="Perlu tindakan">
+            <h2 class="h5 mb-3"><i class="bi bi-list-check"></i> Perlu Tindakan Anda</h2>
+            <div class="row g-3">
+                @if (($perluTindakan['antrian']['jumlah'] ?? 0) > 0)
+                    <div class="col-md-4">
+                        <p class="mb-1"><strong>{{ number_format($perluTindakan['antrian']['jumlah']) }}</strong> data menunggu verifikasi</p>
+                        @if ($perluTindakan['antrian']['hari_tertua'] !== null)
+                            <p class="small text-muted mb-2">Antrian tertua {{ $perluTindakan['antrian']['hari_tertua'] }} hari.</p>
+                        @endif
+                        <a class="btn btn-primary btn-sm" href="{{ $perluTindakan['antrian']['url'] }}">Mulai verifikasi</a>
+                    </div>
+                @endif
+                @if (! empty($perluTindakan['perbaikan']))
+                    <div class="col-md-5">
+                        <p class="mb-1"><strong>Data Anda yang perlu diperbaiki</strong></p>
+                        <ul class="list-unstyled small mb-0">
+                            @foreach ($perluTindakan['perbaikan'] as $item)
+                                <li><span class="badge text-bg-warning">{{ $item['jenis'] }}</span> <a href="{{ $item['url'] }}">{{ $item['nama'] }}</a></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+                @if (! empty($perluTindakan['jatuh_tempo']))
+                    <div class="col-md-5">
+                        <p class="mb-1"><strong>Perlu diukur ulang</strong></p>
+                        <ul class="list-unstyled small mb-0">
+                            @foreach ($perluTindakan['jatuh_tempo'] as $item)
+                                <li><a href="{{ $item['url'] }}">{{ $item['nama'] }}</a> <span class="text-muted">· {{ $item['hari'] === null ? 'belum pernah diukur' : $item['hari'].' hari lalu' }}</span></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+                @if ($perluTindakan['draft'] > 0)
+                    <div class="col-md-3">
+                        <p class="mb-0"><strong>{{ $perluTindakan['draft'] }}</strong> draf formulir belum diselesaikan</p>
+                        <p class="small text-muted mb-0">Buka form pendataan untuk melanjutkan.</p>
+                    </div>
+                @endif
+            </div>
+        </section>
+    @endif
+
     {{--
     Catatan implementasi (PRD Bagian 11-13):
     - Dashboard hanya menampilkan HASIL PENDATAAN, bukan metrik transaksi/penjualan.
@@ -539,20 +637,18 @@
                         <div class="panel-header">
                             <div>
                                 <h2 class="h5 mb-1 section-title"><i class="bi bi-rulers"
-                                        aria-hidden="true"></i><span>Hasil Pengukuran</span></h2>
-                                <p class="text-muted mb-0">Kategori pengukuran terakhir per anak.</p>
+                                        aria-hidden="true"></i><span>Status Gizi</span></h2>
+                                <p class="text-muted mb-0">Status gizi (BB/TB) pengukuran terakhir per anak.</p>
                             </div>
                         </div>
 
                         <div>
-                            @forelse ($rekapKategoriStunting as $kategori)
+                            @foreach ($rekapStatusGizi as $status)
                                 <div class="status-pipeline-item">
-                                    <span class="status-pipeline-label text-capitalize">{{ str_replace('_', ' ', $kategori->label) }}</span>
-                                    <strong>{{ number_format($kategori->jumlah) }}</strong>
+                                    <span class="status-pipeline-label">{{ $status->label }}</span>
+                                    <strong>{{ number_format($status->jumlah) }}</strong>
                                 </div>
-                            @empty
-                                <p class="text-muted small mb-0">Belum ada hasil pengukuran.</p>
-                            @endforelse
+                            @endforeach
                         </div>
                     </div>
                 </div>

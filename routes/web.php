@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DraftFormulirController;
+use App\Http\Controllers\ImporController;
 use App\Http\Controllers\Kemiskinan\DokumenKeluargaController;
 use App\Http\Controllers\Kemiskinan\KeluargaController;
 use App\Http\Controllers\Kemiskinan\VerifikasiKemiskinanController;
@@ -12,6 +13,9 @@ use App\Http\Controllers\Master\KecamatanController;
 use App\Http\Controllers\Master\PetugasController;
 use App\Http\Controllers\Master\RoleController;
 use App\Http\Controllers\Master\WilayahController;
+use App\Http\Controllers\NotifikasiController;
+use App\Http\Controllers\PencarianController;
+use App\Http\Controllers\PetaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Stunting\AnakController;
 use App\Http\Controllers\Stunting\CariKeluargaController;
@@ -34,7 +38,12 @@ Route::get('/dashboard', DashboardController::class)
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/notifikasi/{notifikasi}/buka', [NotifikasiController::class, 'buka'])->name('notifikasi.buka');
+    Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
+    Route::get('/cari', PencarianController::class)->middleware('throttle:60,1')->name('pencarian');
 });
 
 Route::middleware(['auth', 'verified', 'throttle:120,1'])->prefix('draft-formulir')->name('draft-formulir.')
@@ -44,9 +53,14 @@ Route::middleware(['auth', 'verified', 'throttle:120,1'])->prefix('draft-formuli
         Route::delete('/{kunci}', [DraftFormulirController::class, 'destroy'])->name('destroy');
     });
 
-Route::get('/verifikasi-validasi', [VerifikasiValidasiController::class, 'index'])
+Route::post('/verifikasi-validasi/massal', [VerifikasiValidasiController::class, 'setujuiMassal'])
     ->middleware(['auth', 'verified', 'permission:kemiskinan.verify,stunting.verify'])
-    ->name('verifikasi-validasi.index');
+    ->name('verifikasi-validasi.massal');
+
+Route::middleware(['auth', 'verified', 'permission:kemiskinan.view,stunting.view'])->prefix('peta')->name('peta.')->group(function () {
+    Route::get('/', [PetaController::class, 'index'])->name('index');
+    Route::get('/data', [PetaController::class, 'data'])->name('data');
+});
 
 Route::middleware(['auth', 'verified'])->prefix('laporan')->name('laporan.')->group(function () {
     Route::get('/', [LaporanController::class, 'index'])
@@ -60,7 +74,6 @@ Route::middleware(['auth', 'verified'])->prefix('laporan')->name('laporan.')->gr
 Route::middleware(['auth', 'verified'])->prefix('kemiskinan')->name('kemiskinan.')->group(function () {
     Route::middleware('permission:kemiskinan.view')->group(function () {
         Route::get('/data', [KeluargaController::class, 'index'])->name('index');
-        Route::get('/verifikasi', [VerifikasiKemiskinanController::class, 'index'])->name('verifikasi.index');
         Route::get('/keluarga/{keluarga}', [KeluargaController::class, 'show'])->name('show');
     });
 
@@ -79,6 +92,9 @@ Route::middleware(['auth', 'verified'])->prefix('kemiskinan')->name('kemiskinan.
     Route::delete('/keluarga/{keluarga}', [KeluargaController::class, 'destroy'])
         ->name('destroy')->middleware('permission:kemiskinan.delete');
 
+    Route::get('/verifikasi', [VerifikasiValidasiController::class, 'index'])->defaults('modul', 'kemiskinan')
+        ->name('verifikasi.index')->middleware('permission:kemiskinan.verify');
+
     Route::post('/keluarga/{keluarga}/verifikasi', [VerifikasiKemiskinanController::class, 'store'])
         ->name('verifikasi.store')->middleware('permission:kemiskinan.verify');
 });
@@ -86,7 +102,6 @@ Route::middleware(['auth', 'verified'])->prefix('kemiskinan')->name('kemiskinan.
 Route::middleware(['auth', 'verified'])->prefix('stunting')->name('stunting.')->group(function () {
     Route::middleware('permission:stunting.view')->group(function () {
         Route::get('/data', [AnakController::class, 'index'])->name('index');
-        Route::get('/verifikasi', [VerifikasiStuntingController::class, 'index'])->name('verifikasi.index');
         Route::get('/anak/{anak}', [AnakController::class, 'show'])->name('show');
         Route::get('/sasaran', [SasaranStuntingController::class, 'index'])->name('sasaran.index');
     });
@@ -112,6 +127,9 @@ Route::middleware(['auth', 'verified'])->prefix('stunting')->name('stunting.')->
     Route::delete('/anak/{anak}', [AnakController::class, 'destroy'])
         ->name('destroy')->middleware('permission:stunting.delete');
 
+    Route::get('/verifikasi', [VerifikasiValidasiController::class, 'index'])->defaults('modul', 'stunting')
+        ->name('verifikasi.index')->middleware('permission:stunting.verify');
+
     Route::post('/anak/{anak}/verifikasi', [VerifikasiStuntingController::class, 'store'])
         ->name('verifikasi.store')->middleware('permission:stunting.verify');
 });
@@ -119,6 +137,7 @@ Route::middleware(['auth', 'verified'])->prefix('stunting')->name('stunting.')->
 Route::middleware(['auth', 'verified'])->prefix('master')->name('master.')->group(function () {
     Route::middleware('permission:master.manage')->group(function () {
         Route::get('/wilayah', [WilayahController::class, 'index'])->name('wilayah.index');
+        Route::get('/wilayah/kecamatan/{kecamatan}', [WilayahController::class, 'show'])->name('wilayah.kecamatan.show');
         Route::post('/wilayah/kecamatan', [KecamatanController::class, 'store'])->name('wilayah.kecamatan.store');
         Route::put('/wilayah/kecamatan/{kecamatan}', [KecamatanController::class, 'update'])->name('wilayah.kecamatan.update');
         Route::delete('/wilayah/kecamatan/{kecamatan}', [KecamatanController::class, 'destroy'])->name('wilayah.kecamatan.destroy');
@@ -143,6 +162,15 @@ Route::middleware(['auth', 'verified'])->prefix('master')->name('master.')->grou
         Route::put('/role/{role}', [RoleController::class, 'update'])->name('role.update');
         Route::delete('/role/{role}', [RoleController::class, 'destroy'])->name('role.destroy');
     });
+});
+
+Route::middleware(['auth', 'verified', 'permission:impor'])->prefix('impor')->name('impor.')->group(function () {
+    Route::get('/', [ImporController::class, 'index'])->name('index');
+    Route::post('/', [ImporController::class, 'store'])->middleware('throttle:10,1')->name('store');
+    Route::get('/template/{tipe}', [ImporController::class, 'template'])->name('template');
+    Route::get('/{impor}', [ImporController::class, 'show'])->whereNumber('impor')->name('show');
+    Route::post('/{impor}/proses', [ImporController::class, 'proses'])->whereNumber('impor')->name('proses');
+    Route::get('/{impor}/galat', [ImporController::class, 'galat'])->whereNumber('impor')->name('galat');
 });
 
 Route::middleware(['auth', 'verified', 'permission:audit_log.view'])->prefix('audit-log')->name('audit-log.')->group(function () {

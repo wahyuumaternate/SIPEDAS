@@ -23,7 +23,7 @@
         .tabel-ansit tr.baris-total td { font-size: 11px; font-weight: bold; }
         .tabel-ansit.kecil th, .tabel-ansit.kecil td { font-size: 6px; padding: 2px; }
         .tabel-ansit.kecil tr.baris-total td { font-size: 7px; }
-        .grafik-radar { text-align: center; margin: 4px 0 8px; }
+        .grafik-capaian { text-align: center; margin: 4px 0 8px; }
         p.keterangan { font-size: 9px; font-style: italic; margin-top: 12px; }
     </style>
 </head>

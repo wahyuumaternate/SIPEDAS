@@ -3,6 +3,7 @@
 use App\Models\Anak;
 use App\Models\DesaKelurahan;
 use App\Models\Kecamatan;
+use App\Models\Keluarga;
 use App\Models\User;
 
 function payloadPendataanAnak(Kecamatan $kecamatan, DesaKelurahan $desa, array $overrides = []): array
@@ -180,7 +181,7 @@ it('menyimpan field layanan untuk indikator laporan analisis situasi', function 
     $this->actingAs($user)->post(route('stunting.store'), payloadPendataanAnak($kecamatan, $desa, [
         'memiliki_akta_kelahiran' => '1',
         'riwayat_kehamilan' => ['jumlah_tablet_tambah_darah' => '180', 'status_kek' => '1', 'pmt_kek' => '1', 'kb_pascapersalinan' => '1'],
-        'pengukuran' => ['tanggal_pengukuran' => now()->format('Y-m-d'), 'berat_badan' => '8.5', 'panjang_tinggi_badan' => '70', 'status_gizi' => 'gizi_kurang'],
+        'pengukuran' => ['tanggal_pengukuran' => now()->format('Y-m-d'), 'berat_badan' => '8.5', 'panjang_tinggi_badan' => '70'],
         'riwayat_kesehatan' => ['tambahan_asupan_gizi' => '1', 'obat_cacing' => '1', 'memiliki_jkn' => '1'],
         'asi_mpasi' => ['masih_asi' => '1'],
     ]))->assertSessionHasNoErrors();
@@ -191,7 +192,7 @@ it('menyimpan field layanan untuk indikator laporan analisis situasi', function 
         ->and($anak->riwayatKehamilan->jumlah_tablet_tambah_darah)->toBe(180)
         ->and($anak->riwayatKehamilan->pmt_kek)->toBeTrue()
         ->and($anak->riwayatKehamilan->kb_pascapersalinan)->toBeTrue()
-        ->and($anak->pengukurans->first()->status_gizi)->toBe('gizi_kurang')
+        ->and($anak->pengukurans->first()->status_gizi)->not->toBeNull()
         ->and($anak->riwayatKesehatan->tambahan_asupan_gizi)->toBeTrue()
         ->and($anak->riwayatKesehatan->obat_cacing)->toBeTrue()
         ->and($anak->riwayatKesehatan->memiliki_jkn)->toBeTrue()
@@ -293,4 +294,18 @@ it('mewajibkan alasan saat status pemantauan anak dinonaktifkan', function () {
     expect($anak->status_pemantauan)->toBe('nonaktif')
         ->and($anak->alasan_nonaktif)->toBe('pindah_domisili')
         ->and($anak->tanggal_nonaktif)->not->toBeNull();
+});
+
+it('menautkan anak ke keluarga dengan No. KK yang sama dan menampilkannya di detail keluarga', function () {
+    $keluarga = Keluarga::factory()->create(['nomor_kk' => '7171010101010001']);
+    $anak = Anak::factory()->create(['nomor_kk' => '7171010101010001']);
+    $tanpaKk = Anak::factory()->create(['nomor_kk' => '7171010101019999']);
+
+    expect($anak->fresh()->keluarga_id)->toBe($keluarga->id);
+    expect($tanpaKk->fresh()->keluarga_id)->toBeNull();
+    expect($keluarga->anaks()->pluck('id')->all())->toBe([$anak->id]);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('kemiskinan.show', $keluarga))
+        ->assertOk()->assertSee($anak->nama_anak);
 });

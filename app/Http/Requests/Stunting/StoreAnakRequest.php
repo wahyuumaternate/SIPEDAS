@@ -23,6 +23,10 @@ class StoreAnakRequest extends FormRequest
             'memiliki_akta_kelahiran' => ['nullable', 'boolean'],
             'nomor_kk' => ['required', 'digits:16'],
             'nama_anak' => ['required', 'string', 'max:255'],
+            'puskesmas' => ['nullable', 'string', 'max:255'],
+            'posyandu' => ['nullable', 'string', 'max:255'],
+            'rt' => ['nullable', 'string', 'max:5'],
+            'rw' => ['nullable', 'string', 'max:5'],
             'jenis_kelamin' => ['required', 'in:laki-laki,perempuan'],
             'anak_ke' => ['nullable', 'integer', 'between:1,20'],
             'status_pemantauan' => ['nullable', 'in:aktif,nonaktif'],
@@ -83,8 +87,7 @@ class StoreAnakRequest extends FormRequest
             'pengukuran.lingkar_kepala' => ['nullable', 'numeric', 'min:0'],
             'pengukuran.lingkar_lengan_atas' => ['nullable', 'numeric', 'min:0'],
             'pengukuran.tempat_pengukuran' => ['nullable', 'string', 'max:255'],
-            'pengukuran.hasil_kategori' => ['nullable', 'in:normal,stunting_ringan,stunting_sedang,stunting_berat'],
-            'pengukuran.status_gizi' => ['nullable', 'in:gizi_buruk,gizi_kurang,gizi_baik,gizi_lebih'],
+            'pengukuran.cara_ukur' => ['nullable', 'in:terlentang,berdiri'],
             'pengukuran.status_bb_u' => ['nullable', Rule::in($this->kodeReferensi('status_bb_u'))],
 
             // Riwayat kesehatan anak (PRD Bagian 22) - opsional untuk draft.
@@ -105,6 +108,11 @@ class StoreAnakRequest extends FormRequest
             'riwayat_kesehatan.pneumonia' => ['nullable', 'boolean'],
             'riwayat_kesehatan.obat_cacing' => ['nullable', 'boolean'],
             'riwayat_kesehatan.memiliki_jkn' => ['nullable', 'boolean'],
+            'riwayat_kesehatan.memiliki_buku_kia' => ['nullable', 'boolean'],
+            'riwayat_kesehatan.ikut_kelas_ibu_balita' => ['nullable', 'boolean'],
+            'riwayat_kesehatan.penerima_mbg' => ['nullable', 'boolean'],
+            'riwayat_kesehatan.jumlah_vitamin_a' => ['nullable', 'integer', 'between:0,20'],
+            'riwayat_kesehatan.hasil_kpsp' => ['nullable', 'in:sesuai,meragukan,penyimpangan'],
 
             // ASI & MPASI (PRD Bagian 23) - opsional untuk draft.
             'asi_mpasi.asi_eksklusif' => ['nullable', 'boolean'],

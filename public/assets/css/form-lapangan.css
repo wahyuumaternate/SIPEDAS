@@ -1,0 +1,31 @@
+/* Mode lapangan: bilah aksi form menempel di bawah layar pada perangkat kecil. */
+@media (max-width: 767.98px) {
+    .form-aksi-lapangan {
+        position: sticky;
+        bottom: 0;
+        z-index: 1020;
+        margin: 0 -0.75rem;
+        padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+        background: var(--bs-body-bg, #fff);
+        border-top: 1px solid rgba(0, 0, 0, 0.12);
+        box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    .form-aksi-lapangan > div {
+        margin-top: 0 !important;
+    }
+
+    .form-aksi-lapangan > div + div {
+        margin-top: 0.5rem !important;
+    }
+
+    .form-aksi-lapangan .btn {
+        min-height: 48px;
+        font-size: 1rem;
+    }
+
+    form input.form-control,
+    form select.form-select {
+        min-height: 44px;
+    }
+}

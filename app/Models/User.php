@@ -92,6 +92,26 @@ class User extends Authenticatable
     }
 
     /**
+     * Role yang melihat data seluruh wilayah.
+     *
+     * @var array<int, string>
+     */
+    public const ROLE_SEMUA_WILAYAH = ['super-admin', 'admin-bappelitbangda', 'viewer-pimpinan'];
+
+    /**
+     * Apakah data yang terlihat dibatasi ke kecamatan/desa user ini.
+     * User tanpa penugasan wilayah tidak dibatasi.
+     */
+    public function membatasiWilayah(): bool
+    {
+        if (in_array($this->role?->slug, self::ROLE_SEMUA_WILAYAH, true)) {
+            return false;
+        }
+
+        return $this->kecamatan_id !== null || $this->desa_kelurahan_id !== null;
+    }
+
+    /**
      * Cek apakah user memiliki permission tertentu, lewat hak_akses role-nya.
      * Super Admin selalu punya seluruh permission.
      */

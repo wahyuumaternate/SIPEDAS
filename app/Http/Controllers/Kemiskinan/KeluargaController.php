@@ -14,6 +14,8 @@ use App\Models\Kecamatan;
 use App\Models\Keluarga;
 use App\Models\KepesertaanProgram;
 use App\Models\VerifikasiKemiskinan;
+use App\Notifications\DataBaruMenungguVerifikasi;
+use App\Permission;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -126,6 +128,8 @@ class KeluargaController extends Controller
 
         DraftFormulir::selesai($request->user(), 'kemiskinan.create');
 
+        DataBaruMenungguVerifikasi::kirim($keluarga, $keluarga->nama_kepala_keluarga, 'kemiskinan', Permission::KemiskinanVerify->value, route('kemiskinan.show', $keluarga));
+
         return redirect()->route('kemiskinan.show', $keluarga)
             ->with('status', 'Pendataan berhasil disimpan dan berstatus Dalam Verifikasi.');
     }
@@ -135,6 +139,7 @@ class KeluargaController extends Controller
         $keluarga->load([
             'kecamatan', 'desaKelurahan', 'petugas',
             'anggotaKeluarga',
+            'anaks.pengukuranTerbaru',
             'kondisiEkonomi',
             'kondisiRumah',
             'asetKeluarga',

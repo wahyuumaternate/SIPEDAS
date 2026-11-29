@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
-use App\Models\DesaKelurahan;
 use App\Models\Kecamatan;
 use Illuminate\Contracts\View\View;
 
@@ -15,14 +14,20 @@ class WilayahController extends Controller
             ->orderBy('nama')
             ->get();
 
-        $desaKelurahans = DesaKelurahan::with('kecamatan')
-            ->withCount(['users', 'keluargas', 'anaks'])
-            ->orderBy('nama')
-            ->get();
-
         return view('master.wilayah.index', [
             'kecamatans' => $kecamatans,
-            'desaKelurahans' => $desaKelurahans,
+        ]);
+    }
+
+    public function show(Kecamatan $kecamatan): View
+    {
+        return view('master.wilayah.show', [
+            'kecamatan' => $kecamatan,
+            'kecamatans' => Kecamatan::orderBy('nama')->get(),
+            'desaKelurahans' => $kecamatan->desaKelurahans()
+                ->withCount(['users', 'keluargas', 'anaks'])
+                ->orderBy('nama')
+                ->get(),
         ]);
     }
 }

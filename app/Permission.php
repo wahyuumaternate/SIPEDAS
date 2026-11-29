@@ -20,6 +20,7 @@ enum Permission: string
     case UserManage = 'user.manage';
     case AuditLogView = 'audit_log.view';
     case Export = 'export';
+    case Import = 'impor';
 
     /**
      * @return array<int, string>
@@ -46,6 +47,7 @@ enum Permission: string
             self::UserManage => 'Mengelola Pengguna, Role & Audit Log',
             self::AuditLogView => 'Melihat Audit Log',
             self::Export => 'Export Laporan',
+            self::Import => 'Impor Data (DTSEN & ePPGBM)',
         };
     }
 
@@ -66,7 +68,7 @@ enum Permission: string
                 self::StuntingDelete, self::StuntingVerify,
             ],
             'Administrasi & Lainnya' => [
-                self::MasterManage, self::UserManage, self::AuditLogView, self::Export,
+                self::MasterManage, self::UserManage, self::AuditLogView, self::Export, self::Import,
             ],
         ];
     }

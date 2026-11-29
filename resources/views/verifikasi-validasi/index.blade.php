@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Verifikasi & Validasi')
+@section('title', 'Verifikasi')
 
 @php
     $statusBadgeMap = [
@@ -15,9 +15,9 @@
 
     @include('partials.page-heading', [
         'icon' => 'bi-patch-check',
-        'eyebrow' => 'Verifikasi & Validasi',
-        'title' => 'Antrian Verifikasi & Validasi',
-        'description' => 'Ringkasan gabungan data Kemiskinan Ekstrem dan Stunting yang menunggu atau sedang diverifikasi.',
+        'eyebrow' => $tab === 'kemiskinan' ? 'Kemiskinan Ekstrem' : 'Stunting',
+        'title' => 'Verifikasi Data '.($tab === 'kemiskinan' ? 'Kemiskinan Ekstrem' : 'Stunting'),
+        'description' => 'Data yang menunggu atau sedang diverifikasi. Setujui satu per satu dari halaman detail, atau beberapa sekaligus dari daftar ini.',
     ])
 
     @if (session('status'))
@@ -27,27 +27,8 @@
         <div class="alert alert-danger">{{ session('error') }}</div>
     @endif
 
-    <div class="row g-3 mb-3">
-        @if ($lihatKemiskinan)
-            <div class="col-6 col-lg-3">
-                <div class="panel p-3">
-                    <p class="text-muted small mb-1">Kemiskinan · Dalam Verifikasi</p>
-                    <p class="h4 mb-0">{{ $ringkasan['kemiskinan_dalam_verifikasi'] }}</p>
-                </div>
-            </div>
-        @endif
-        @if ($lihatStunting)
-            <div class="col-6 col-lg-3">
-                <div class="panel p-3">
-                    <p class="text-muted small mb-1">Stunting · Dalam Verifikasi</p>
-                    <p class="h4 mb-0">{{ $ringkasan['stunting_dalam_verifikasi'] }}</p>
-                </div>
-            </div>
-        @endif
-    </div>
-
     <section class="panel mb-3">
-        <form method="GET" action="{{ route('verifikasi-validasi.index') }}" class="row g-2 align-items-end p-3">
+        <form method="GET" action="{{ url()->current() }}" class="row g-2 align-items-end p-3">
             <div class="col-6 col-md-4">
                 <label class="form-label small" for="status_data">Status</label>
                 <select class="form-select form-select-sm" id="status_data" name="status_data">
@@ -68,21 +49,27 @@
             </div>
             <div class="col-12 col-md-4 d-flex gap-2">
                 <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="bi bi-search"></i> Filter</button>
-                <a href="{{ route('verifikasi-validasi.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                <a href="{{ url()->current() }}" class="btn btn-outline-secondary btn-sm">Reset</a>
             </div>
         </form>
     </section>
 
-    @if ($lihatKemiskinan)
+    @if ($tab === 'kemiskinan')
         <section class="panel mb-3">
             <div class="p-3 pb-0 d-flex justify-content-between align-items-center">
                 <h2 class="h5 mb-0">Kemiskinan Ekstrem</h2>
-                <a href="{{ route('kemiskinan.verifikasi.index') }}" class="btn btn-outline-secondary btn-sm">Lihat semua</a>
             </div>
+            <form method="POST" action="{{ route('verifikasi-validasi.massal') }}" data-massal>
+                @csrf
+                <input type="hidden" name="tipe" value="kemiskinan">
+                <div class="px-3 pt-3">
+                    <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Setujui semua data yang dipilih?')"><i class="bi bi-check2-all"></i> Setujui yang dipilih</button>
+                </div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
                     <thead>
                         <tr>
+                            <th style="width:1%"><input type="checkbox" class="form-check-input" aria-label="Pilih semua" onclick="this.closest('form').querySelectorAll('input[name=\'ids[]\']').forEach(c => c.checked = this.checked)"></th>
                             <th>Kepala Keluarga</th>
                             <th>Wilayah</th>
                             <th>Petugas</th>
@@ -94,6 +81,7 @@
                     <tbody>
                         @forelse ($antrianKemiskinan as $keluarga)
                             <tr>
+                                <td><input type="checkbox" class="form-check-input" name="ids[]" value="{{ $keluarga->id }}" aria-label="Pilih data"></td>
                                 <td>
                                     <p class="fw-semibold mb-0">{{ $keluarga->nama_kepala_keluarga }}</p>
                                     <p class="text-muted small mb-0">
@@ -109,25 +97,32 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data dalam antrian verifikasi.</td></tr>
+                            <tr><td colspan="7" class="text-center text-muted py-4">Tidak ada data dalam antrian verifikasi.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
+            </form>
             <div class="p-3">{{ $antrianKemiskinan->links() }}</div>
         </section>
     @endif
 
-    @if ($lihatStunting)
+    @if ($tab === 'stunting')
         <section class="panel">
             <div class="p-3 pb-0 d-flex justify-content-between align-items-center">
                 <h2 class="h5 mb-0">Stunting</h2>
-                <a href="{{ route('stunting.verifikasi.index') }}" class="btn btn-outline-secondary btn-sm">Lihat semua</a>
             </div>
+            <form method="POST" action="{{ route('verifikasi-validasi.massal') }}" data-massal>
+                @csrf
+                <input type="hidden" name="tipe" value="stunting">
+                <div class="px-3 pt-3">
+                    <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Setujui semua data yang dipilih?')"><i class="bi bi-check2-all"></i> Setujui yang dipilih</button>
+                </div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
                     <thead>
                         <tr>
+                            <th style="width:1%"><input type="checkbox" class="form-check-input" aria-label="Pilih semua" onclick="this.closest('form').querySelectorAll('input[name=\'ids[]\']').forEach(c => c.checked = this.checked)"></th>
                             <th>Anak</th>
                             <th>Wilayah</th>
                             <th>Petugas</th>
@@ -139,6 +134,7 @@
                     <tbody>
                         @forelse ($antrianStunting as $anak)
                             <tr>
+                                <td><input type="checkbox" class="form-check-input" name="ids[]" value="{{ $anak->id }}" aria-label="Pilih data"></td>
                                 <td>
                                     <p class="fw-semibold mb-0">{{ $anak->nama_anak }}</p>
                                     <p class="text-muted small mb-0">
@@ -154,11 +150,12 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data dalam antrian verifikasi.</td></tr>
+                            <tr><td colspan="7" class="text-center text-muted py-4">Tidak ada data dalam antrian verifikasi.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
+            </form>
             <div class="p-3">{{ $antrianStunting->links() }}</div>
         </section>
     @endif

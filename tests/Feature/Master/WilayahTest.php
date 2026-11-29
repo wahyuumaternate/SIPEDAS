@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\DesaKelurahan;
 use App\Models\Kecamatan;
 use App\Models\Keluarga;
 use App\Models\User;
@@ -12,7 +13,20 @@ it('menampilkan halaman wilayah untuk pengguna yang login', function () {
         ->get(route('master.wilayah.index'))
         ->assertOk()
         ->assertViewHas('kecamatans')
-        ->assertViewHas('desaKelurahans');
+        ->assertViewMissing('desaKelurahans');
+});
+
+it('menampilkan desa/kelurahan hanya di dalam detail kecamatannya', function () {
+    $user = User::factory()->create();
+    $kecamatan = Kecamatan::factory()->create();
+    $lain = Kecamatan::factory()->create();
+    $milik = DesaKelurahan::factory()->create(['kecamatan_id' => $kecamatan->id, 'nama' => 'Kelurahan Milik']);
+    DesaKelurahan::factory()->create(['kecamatan_id' => $lain->id, 'nama' => 'Kelurahan Lain']);
+
+    $this->actingAs($user)->get(route('master.wilayah.index'))->assertOk()->assertDontSee('Kelurahan Milik');
+
+    $this->actingAs($user)->get(route('master.wilayah.kecamatan.show', $kecamatan))
+        ->assertOk()->assertSee('Kelurahan Milik')->assertDontSee('Kelurahan Lain');
 });
 
 it('membuat kecamatan baru', function () {

@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\MengosongkanCacheLaporan;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AsiMpasi extends Model
 {
-    use HasFactory;
+    use HasFactory, MengosongkanCacheLaporan;
 
     protected $table = 'asi_mpasis';
 

@@ -151,6 +151,26 @@
                     <textarea name="alamat" class="form-control @error('alamat') is-invalid @enderror" rows="2" required>{{ old('alamat', $anak?->alamat) }}</textarea>
                     @error('alamat') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label">RT</label>
+                    <input type="text" inputmode="numeric" maxlength="5" name="rt" class="form-control @error('rt') is-invalid @enderror" value="{{ old('rt', $anak?->rt) }}">
+                    @error('rt') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label">RW</label>
+                    <input type="text" inputmode="numeric" maxlength="5" name="rw" class="form-control @error('rw') is-invalid @enderror" value="{{ old('rw', $anak?->rw) }}">
+                    @error('rw') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Puskesmas (wilayah kerja)</label>
+                    <input type="text" name="puskesmas" class="form-control @error('puskesmas') is-invalid @enderror" value="{{ old('puskesmas', $anak?->puskesmas) }}">
+                    @error('puskesmas') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Posyandu</label>
+                    <input type="text" name="posyandu" class="form-control @error('posyandu') is-invalid @enderror" value="{{ old('posyandu', $anak?->posyandu) }}">
+                    @error('posyandu') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
                 <div class="col-md-4">
                     <label class="form-label">Kecamatan <span class="text-danger">*</span></label>
                     <select name="kecamatan_id" id="kecamatan_id"
@@ -178,7 +198,7 @@
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
                     <label class="form-label small">Nomor HP Orang Tua</label>
-                    <input type="text" name="nomor_hp_orang_tua" class="form-control @error('nomor_hp_orang_tua') is-invalid @enderror"
+                    <input type="text" inputmode="tel" name="nomor_hp_orang_tua" class="form-control @error('nomor_hp_orang_tua') is-invalid @enderror"
                         value="{{ old('nomor_hp_orang_tua', $anak?->nomor_hp_orang_tua) }}">
                     @error('nomor_hp_orang_tua') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
@@ -442,24 +462,15 @@
                     <input type="text" name="pengukuran[tempat_pengukuran]" class="form-control">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Hasil Kategori</label>
-                    <select name="pengukuran[hasil_kategori]" class="form-select">
+                    <label class="form-label small">Cara Ukur</label>
+                    <select name="pengukuran[cara_ukur]" class="form-select">
                         <option value="">Pilih</option>
-                        <option value="normal">Normal</option>
-                        <option value="stunting_ringan">Stunting Ringan</option>
-                        <option value="stunting_sedang">Stunting Sedang</option>
-                        <option value="stunting_berat">Stunting Berat</option>
+                        <option value="terlentang">Terlentang (panjang badan)</option>
+                        <option value="berdiri">Berdiri (tinggi badan)</option>
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Status Gizi (BB/TB)</label>
-                    <select name="pengukuran[status_gizi]" class="form-select">
-                        <option value="">Pilih</option>
-                        <option value="gizi_buruk">Gizi Buruk</option>
-                        <option value="gizi_kurang">Gizi Kurang</option>
-                        <option value="gizi_baik">Gizi Baik</option>
-                        <option value="gizi_lebih">Gizi Lebih</option>
-                    </select>
+                    <p class="form-text small mb-0"><i class="bi bi-calculator"></i> Kategori stunting (TB/U) dan status gizi (BB/TB) dihitung otomatis dari umur, jenis kelamin, berat, dan tinggi badan (standar WHO), beserta Z-Score BB/U dan kenaikan berat badan. Isi "Cara Ukur" agar koreksi WHO diterapkan bila tidak sesuai umur.</p>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label small">Status Berat Badan (BB/U)</label>
@@ -547,6 +558,9 @@
                     'pneumonia' => 'Terdiagnosis Pneumonia',
                     'obat_cacing' => 'Mendapat Obat Cacing (POPM)',
                     'memiliki_jkn' => 'Memiliki JKN/BPJS Kesehatan',
+                    'memiliki_buku_kia' => 'Memiliki Buku KIA',
+                    'ikut_kelas_ibu_balita' => 'Ibu Mengikuti Kelas Ibu Balita',
+                    'penerima_mbg' => 'Penerima Makan Bergizi Gratis (MBG)',
                 ] as $kolom => $label)
                     <div class="col-md-4 form-check pt-2">
                         <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[{{ $kolom }}]" value="1"
@@ -554,6 +568,20 @@
                         <label class="form-check-label" for="{{ $kolom }}">{{ $label }}</label>
                     </div>
                 @endforeach
+                <div class="col-md-4">
+                    <label class="form-label small">Jumlah Pemberian Vitamin A</label>
+                    <input type="number" min="0" max="20" name="riwayat_kesehatan[jumlah_vitamin_a]" class="form-control"
+                        value="{{ $riwayatKesehatan['jumlah_vitamin_a'] ?? '' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Hasil Skrining KPSP</label>
+                    <select name="riwayat_kesehatan[hasil_kpsp]" class="form-select">
+                        <option value="">Belum diskrining</option>
+                        @foreach (['sesuai' => 'Sesuai', 'meragukan' => 'Meragukan', 'penyimpangan' => 'Penyimpangan'] as $kode => $label)
+                            <option value="{{ $kode }}" @selected(($riwayatKesehatan['hasil_kpsp'] ?? null) === $kode)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
             </div>
         </div>
 
@@ -717,22 +745,24 @@
         </div>
     </div>
 
-    <div class="d-flex justify-content-between gap-2 mt-3">
-        <button type="button" class="btn btn-outline-secondary" id="btn-tab-prev">
-            <i class="bi bi-arrow-left" aria-hidden="true"></i> Sebelumnya
-        </button>
-        <button type="button" class="btn btn-outline-primary" id="btn-tab-next">
-            Selanjutnya <i class="bi bi-arrow-right" aria-hidden="true"></i>
-        </button>
-    </div>
+    <div class="form-aksi-lapangan">
+        <div class="d-flex justify-content-between gap-2 mt-3">
+            <button type="button" class="btn btn-outline-secondary" id="btn-tab-prev">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Sebelumnya
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="btn-tab-next">
+                Selanjutnya <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </button>
+        </div>
 
-    <div class="d-flex justify-content-end align-items-center gap-2 mt-3 flex-wrap">
-        <span id="status-draft" class="small text-muted me-auto" aria-live="polite"></span>
-        <a href="{{ $isEdit ? route('stunting.show', $anak) : route('stunting.index') }}"
-            class="btn btn-outline-secondary">Batal</a>
-        <button type="submit" class="btn btn-primary">
-            <i class="bi bi-save" aria-hidden="true"></i> Simpan Data
-        </button>
+        <div class="d-flex justify-content-end align-items-center gap-2 mt-3 flex-wrap">
+            <span id="status-draft" class="small text-muted me-auto" aria-live="polite"></span>
+            <a href="{{ $isEdit ? route('stunting.show', $anak) : route('stunting.index') }}"
+                class="btn btn-outline-secondary">Batal</a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save" aria-hidden="true"></i> Simpan Data
+            </button>
+        </div>
     </div>
 </form>
 
@@ -746,8 +776,13 @@
     @endforeach
 @endif
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('assets/css/form-lapangan.css') }}">
+@endpush
+
 @push('scripts')
     <script src="{{ asset('assets/js/draft-formulir.js') }}"></script>
+    <script src="{{ asset('assets/js/kelengkapan-form.js') }}"></script>
     <script>
         (function () {
             // ===== Navigasi Sebelumnya / Selanjutnya antar tab =====

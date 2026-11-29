@@ -31,6 +31,7 @@ class RoleSeeder extends Seeder
                     Permission::StuntingVerify->value,
                     Permission::AuditLogView->value,
                     Permission::Export->value,
+                    Permission::Import->value,
                 ],
             ],
             [

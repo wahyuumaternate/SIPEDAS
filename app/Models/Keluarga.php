@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasReferensiLabel;
+use App\Models\Concerns\MembatasiWilayah;
+use App\Models\Concerns\MengosongkanCacheLaporan;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Keluarga extends Model
 {
-    use HasFactory, HasReferensiLabel, SoftDeletes;
+    use HasFactory, HasReferensiLabel, MembatasiWilayah, MengosongkanCacheLaporan, SoftDeletes;
 
     protected $fillable = [
         'kode_pendataan', 'nomor_kk', 'nik_kepala_keluarga', 'nama_kepala_keluarga',
@@ -28,6 +30,24 @@ class Keluarga extends Model
         'jumlah_anggota_keluarga' => 'integer',
         'desil' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        // Catat snapshot desil pada periode berjalan setiap kali desil terisi atau berubah.
+        static::saved(function (self $keluarga) {
+            if ($keluarga->desil !== null && ($keluarga->wasRecentlyCreated || $keluarga->wasChanged('desil'))) {
+                RiwayatDesil::updateOrCreate(
+                    ['keluarga_id' => $keluarga->id, 'periode' => RiwayatDesil::periodeSekarang()],
+                    ['desil' => $keluarga->desil, 'dicatat_pada' => now()],
+                );
+            }
+        });
+    }
+
+    public function riwayatDesil(): HasMany
+    {
+        return $this->hasMany(RiwayatDesil::class)->orderByDesc('periode');
+    }
 
     // Relasi wilayah & petugas
     public function kecamatan(): BelongsTo
@@ -46,6 +66,12 @@ class Keluarga extends Model
     }
 
     // Relasi data anggota & kondisi (1 keluarga -> banyak/satu form turunan)
+    /** Anak (modul Stunting) yang tertaut ke keluarga ini. */
+    public function anaks(): HasMany
+    {
+        return $this->hasMany(Anak::class);
+    }
+
     public function anggotaKeluarga(): HasMany
     {
         return $this->hasMany(AnggotaKeluarga::class);

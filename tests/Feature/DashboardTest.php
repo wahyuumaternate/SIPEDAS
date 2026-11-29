@@ -4,9 +4,11 @@ use App\Models\Anak;
 use App\Models\Kecamatan;
 use App\Models\Keluarga;
 use App\Models\KepesertaanProgram;
+use App\Models\Pengukuran;
 use App\Models\Role;
 use App\Models\User;
 use App\Permission;
+use App\Services\AntropometriWho;
 
 function userDashboard(array $permissions): User
 {
@@ -90,4 +92,44 @@ it('merekap jenis kelamin dan kategori stunting di dashboard', function () {
     $response = $this->actingAs($user)->get(route('dashboard'));
 
     expect($response->viewData('rekapJenisKelamin')->pluck('label'))->toContain('laki-laki');
+});
+
+it('menampilkan KPI pimpinan hanya untuk user yang melihat tanpa menginput data', function () {
+    $role = Role::factory()->create(['slug' => 'viewer-pimpinan', 'hak_akses' => [
+        Permission::KemiskinanView->value, Permission::StuntingView->value, Permission::Export->value,
+    ]]);
+    $pimpinan = User::factory()->create(['role_id' => $role->id]);
+
+    $anak = Anak::factory()->create(['status_pemantauan' => 'aktif']);
+    Pengukuran::factory()->create(['anak_id' => $anak->id, 'hasil_kategori' => 'stunting_sedang']);
+    Keluarga::factory()->create(['status_dtsen' => 'aktif', 'desil' => 1]);
+
+    $respons = $this->actingAs($pimpinan)->get(route('dashboard'))->assertOk();
+    $kpi = $respons->viewData('kpiPimpinan');
+
+    expect($kpi['kpi']['prevalensi']['nilai'])->toBe(100.0);
+    expect($kpi['kpi']['desil12']['nilai'])->toBe(100.0);
+    expect($kpi['tren'])->toHaveCount(6);
+    expect($kpi['desaTertinggi']->first()->persen)->toBe(100.0);
+
+    $this->actingAs(User::factory()->create())->get(route('dashboard'))->viewData('kpiPimpinan');
+    expect($this->actingAs(User::factory()->create())->get(route('dashboard'))->viewData('kpiPimpinan'))->toBeNull();
+});
+
+it('menampilkan rekap status gizi pengukuran terakhir pada dashboard stunting', function () {
+    $user = User::factory()->create();
+    foreach (['gizi_baik', 'gizi_baik', 'gizi_buruk', 'risiko_gizi_lebih'] as $status) {
+        Pengukuran::factory()->create(['anak_id' => Anak::factory(), 'status_gizi' => $status]);
+    }
+
+    $rekap = $this->actingAs($user)->get(route('dashboard'))->assertOk()->viewData('rekapStatusGizi')->pluck('jumlah', 'label');
+
+    expect($rekap->all())->toBe(['Gizi Baik' => 2, 'Gizi Kurang' => 0, 'Gizi Buruk' => 1, 'Risiko Gizi Lebih' => 1, 'Gizi Lebih' => 0]);
+});
+
+it('memetakan z-score BB/TB ke lima status gizi', function () {
+    $who = new AntropometriWho;
+
+    expect(array_map($who->statusGizi(...), [-3.5, -2.5, 0, 1.5, 2.5]))
+        ->toBe(['gizi_buruk', 'gizi_kurang', 'gizi_baik', 'risiko_gizi_lebih', 'gizi_lebih']);
 });

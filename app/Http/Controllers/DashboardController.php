@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Anak;
 use App\Models\DesaKelurahan;
+use App\Models\DraftFormulir;
 use App\Models\Kecamatan;
 use App\Models\Keluarga;
 use App\Models\Pengukuran;
+use App\Models\User;
 use App\Permission;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -49,9 +53,150 @@ class DashboardController extends Controller
             'statusOptions' => self::STATUS_LABEL,
             'kecamatans' => Kecamatan::where('is_active', true)->orderBy('nama')->get(),
             'desaKelurahans' => DesaKelurahan::where('is_active', true)->orderBy('nama')->get(),
+            'perluTindakan' => $this->perluTindakan($request),
+            'kpiPimpinan' => $this->kpiPimpinan($user),
             ...($bisaLihatKemiskinan ? $this->dataKemiskinan($filters) : []),
             ...($bisaLihatStunting ? $this->dataStunting($filters) : []),
         ]);
+    }
+
+    /**
+     * Ringkasan pekerjaan yang menunggu user: perbaikan data milik petugas dan antrian verifikasi.
+     *
+     * @return array{jatuh_tempo: array<int, array{nama: string, url: string, hari: int|null}>, perbaikan: array<int, array{jenis: string, nama: string, url: string}>, antrian: array{jumlah: int, hari_tertua: int|null, url: string}|null, draft: int}
+     */
+    private function perluTindakan(Request $request): array
+    {
+        $user = $request->user();
+        $perbaikan = collect();
+
+        if ($user->hasPermission(Permission::KemiskinanView)) {
+            $perbaikan = $perbaikan->concat(Keluarga::where('petugas_id', $user->id)->where('status_data', 'perlu_perbaikan')->latest('updated_at')->limit(5)->get()
+                ->map(fn (Keluarga $k) => ['jenis' => 'Kemiskinan', 'nama' => $k->nama_kepala_keluarga, 'url' => route('kemiskinan.show', $k)]));
+        }
+        if ($user->hasPermission(Permission::StuntingView)) {
+            $perbaikan = $perbaikan->concat(Anak::where('petugas_id', $user->id)->where('status_data', 'perlu_perbaikan')->latest('updated_at')->limit(5)->get()
+                ->map(fn (Anak $a) => ['jenis' => 'Stunting', 'nama' => $a->nama_anak, 'url' => route('stunting.show', $a)]));
+        }
+
+        $antrian = null;
+        $bisaVerifikasi = $user->hasPermission(Permission::KemiskinanVerify) || $user->hasPermission(Permission::StuntingVerify);
+        if ($bisaVerifikasi) {
+            $keluarga = $user->hasPermission(Permission::KemiskinanVerify) ? Keluarga::where('status_data', 'dalam_verifikasi') : null;
+            $anak = $user->hasPermission(Permission::StuntingVerify) ? Anak::where('status_data', 'dalam_verifikasi') : null;
+            $tertua = collect([$keluarga?->min('tanggal_pendataan'), $anak?->min('tanggal_pendataan')])->filter()->min();
+
+            $antrian = [
+                'jumlah' => (int) $keluarga?->count() + (int) $anak?->count(),
+                'hari_tertua' => $tertua ? (int) Carbon::parse($tertua)->diffInDays(now()) : null,
+                'url' => $user->hasPermission(Permission::KemiskinanVerify) ? route('kemiskinan.verifikasi.index') : route('stunting.verifikasi.index'),
+            ];
+        }
+
+        return [
+            'jatuh_tempo' => $this->anakPerluDiukur($user),
+            'perbaikan' => $perbaikan->take(8)->all(),
+            'antrian' => $antrian,
+            'draft' => DraftFormulir::where('user_id', $user->id)->count(),
+        ];
+    }
+
+    /**
+     * Ringkasan eksekutif untuk pimpinan (user yang bisa melihat kedua modul, mengekspor, dan tidak menginput data).
+     *
+     * @return array{kpi: array<string, mixed>, tren: array<int, array{bulan: string, keluarga: int, anak: int}>, desaTertinggi: Collection<int, object>}|null
+     */
+    private function kpiPimpinan(User $user): ?array
+    {
+        $pimpinan = $user->hasPermission(Permission::KemiskinanView) && $user->hasPermission(Permission::StuntingView)
+            && $user->hasPermission(Permission::Export)
+            && ! $user->hasPermission(Permission::KemiskinanCreate) && ! $user->hasPermission(Permission::StuntingCreate);
+
+        if (! $pimpinan) {
+            return null;
+        }
+
+        $anakDiukur = fn () => Anak::query()
+            ->join('pengukurans as p', 'p.anak_id', '=', 'anaks.id')
+            ->whereRaw('p.id = (select max(id) from pengukurans where anak_id = anaks.id)')
+            ->where(fn (Builder $q) => $q->where('anaks.status_pemantauan', 'aktif')->orWhere('anaks.alasan_nonaktif', 'sudah_tidak_stunting'));
+
+        $diukur = $anakDiukur()->count();
+        $stunting = $anakDiukur()->where('p.hasil_kategori', 'like', 'stunting%')->count();
+        $terpantau = $anakDiukur()->where('p.tanggal_pengukuran', '>=', today()->subDays(90))->count();
+
+        $kkAktif = Keluarga::where('status_dtsen', 'aktif')->count();
+        $kkDesil12 = Keluarga::where('status_dtsen', 'aktif')->whereIn('desil', [1, 2])->count();
+
+        $totalData = Keluarga::count() + Anak::count();
+        $dataValid = Keluarga::where('status_data', 'valid')->count() + Anak::where('status_data', 'valid')->count();
+        $persen = fn (int $bagian, int $total): float => $total > 0 ? round($bagian / $total * 100, 1) : 0.0;
+
+        $tren = collect(range(5, 0))->map(function (int $mundur) {
+            $awal = now()->subMonths($mundur)->startOfMonth();
+            $akhir = $awal->copy()->endOfMonth();
+
+            return [
+                'bulan' => $awal->translatedFormat('M Y'),
+                'keluarga' => Keluarga::whereBetween('tanggal_input', [$awal, $akhir])->count(),
+                'anak' => Anak::whereBetween('tanggal_input', [$awal, $akhir])->count(),
+            ];
+        })->all();
+
+        $desaTertinggi = $anakDiukur()
+            ->join('desa_kelurahans as d', 'd.id', '=', 'anaks.desa_kelurahan_id')
+            ->selectRaw("d.nama as nama, count(*) as diukur, sum(case when p.hasil_kategori like 'stunting%' then 1 else 0 end) as kasus")
+            ->groupBy('d.id', 'd.nama')
+            ->get()
+            ->map(fn ($r) => (object) ['nama' => $r->nama, 'diukur' => (int) $r->diukur, 'kasus' => (int) $r->kasus, 'persen' => $persen((int) $r->kasus, (int) $r->diukur)])
+            ->filter(fn ($r) => $r->kasus > 0)
+            ->sortByDesc('persen')
+            ->take(5)
+            ->values();
+
+        return [
+            'kpi' => [
+                'prevalensi' => ['nilai' => $persen($stunting, $diukur), 'catatan' => "{$stunting} dari {$diukur} anak diukur"],
+                'desil12' => ['nilai' => $persen($kkDesil12, $kkAktif), 'catatan' => number_format($kkDesil12).' dari '.number_format($kkAktif).' KK aktif'],
+                'valid' => ['nilai' => $persen($dataValid, $totalData), 'catatan' => number_format($dataValid).' dari '.number_format($totalData).' data'],
+                'terpantau' => ['nilai' => $persen($terpantau, $diukur), 'catatan' => 'anak diukur ≤ 90 hari terakhir'],
+            ],
+            'tren' => $tren,
+            'desaTertinggi' => $desaTertinggi,
+        ];
+    }
+
+    /**
+     * Anak aktif milik petugas yang pengukuran terakhirnya melewati batas: 30 hari untuk anak
+     * stunting, 90 hari untuk lainnya. Anak yang belum pernah diukur ikut ditampilkan.
+     *
+     * @return array<int, array{nama: string, url: string, hari: int|null}>
+     */
+    private function anakPerluDiukur(User $user): array
+    {
+        if (! $user->hasPermission(Permission::StuntingEdit)) {
+            return [];
+        }
+
+        return Anak::query()
+            ->where('petugas_id', $user->id)
+            ->where('status_pemantauan', 'aktif')
+            ->with('pengukuranTerbaru')
+            ->get()
+            ->map(function (Anak $anak) {
+                $terakhir = $anak->pengukuranTerbaru;
+                $hari = $terakhir ? (int) $terakhir->tanggal_pengukuran->diffInDays(today()) : null;
+                $batas = str_starts_with((string) $terakhir?->hasil_kategori, 'stunting') ? 30 : 90;
+
+                return $hari === null || $hari > $batas
+                    ? ['nama' => $anak->nama_anak, 'url' => route('stunting.show', $anak), 'hari' => $hari]
+                    : null;
+            })
+            ->filter()
+            ->sortByDesc(fn (array $a) => $a['hari'] ?? PHP_INT_MAX)
+            ->take(8)
+            ->values()
+            ->all();
     }
 
     /**
@@ -171,19 +316,26 @@ class DashboardController extends Controller
             ->get();
 
         $anakIds = (clone $base())->pluck('id');
-        $latestPengukuranIds = Pengukuran::query()
+        $pengukuranTerbaruIds = Pengukuran::query()
             ->whereIn('anak_id', $anakIds)
             ->selectRaw('MAX(id) as id')
             ->groupBy('anak_id')
             ->pluck('id');
 
-        $rekapKategoriStunting = Pengukuran::query()
-            ->whereIn('id', $latestPengukuranIds)
-            ->whereNotNull('hasil_kategori')
-            ->selectRaw('hasil_kategori as label, count(*) as jumlah')
-            ->groupBy('hasil_kategori')
-            ->orderByDesc('jumlah')
-            ->get();
+        $jumlahPerStatusGizi = Pengukuran::query()
+            ->whereIn('id', $pengukuranTerbaruIds)
+            ->whereNotNull('status_gizi')
+            ->selectRaw('status_gizi, count(*) as jumlah')
+            ->groupBy('status_gizi')
+            ->pluck('jumlah', 'status_gizi');
+
+        $rekapStatusGizi = collect([
+            'gizi_baik' => 'Gizi Baik',
+            'gizi_kurang' => 'Gizi Kurang',
+            'gizi_buruk' => 'Gizi Buruk',
+            'risiko_gizi_lebih' => 'Risiko Gizi Lebih',
+            'gizi_lebih' => 'Gizi Lebih',
+        ])->map(fn (string $label, string $kode) => (object) ['label' => $label, 'jumlah' => (int) ($jumlahPerStatusGizi[$kode] ?? 0)])->values();
 
         $anakTerbaru = (clone $base())
             ->with(['kecamatan', 'desaKelurahan'])
@@ -204,7 +356,7 @@ class DashboardController extends Controller
             ])
             ->all();
 
-        return compact('stuntingStats', 'anakPerKecamatan', 'statusPipelineStunting', 'rekapJenisKelamin', 'rekapKategoriStunting', 'anakTerbaru');
+        return compact('stuntingStats', 'anakPerKecamatan', 'statusPipelineStunting', 'rekapJenisKelamin', 'rekapStatusGizi', 'anakTerbaru');
     }
 
     /**

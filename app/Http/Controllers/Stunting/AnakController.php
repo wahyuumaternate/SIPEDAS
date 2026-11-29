@@ -12,6 +12,9 @@ use App\Models\DraftFormulir;
 use App\Models\Kecamatan;
 use App\Models\Pengukuran;
 use App\Models\VerifikasiStunting;
+use App\Notifications\DataBaruMenungguVerifikasi;
+use App\Permission;
+use App\Services\AntropometriWho;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -98,6 +101,10 @@ class AnakController extends Controller
                 'nama_ibu' => $data['orang_tua']['nama_ibu_lengkap'],
                 'nomor_hp_orang_tua' => $data['nomor_hp_orang_tua'] ?? null,
                 'alamat' => $data['alamat'],
+                'rt' => $data['rt'] ?? null,
+                'rw' => $data['rw'] ?? null,
+                'puskesmas' => $data['puskesmas'] ?? null,
+                'posyandu' => $data['posyandu'] ?? null,
                 'kecamatan_id' => $data['kecamatan_id'],
                 'desa_kelurahan_id' => $data['desa_kelurahan_id'],
                 'petugas_id' => $request->user()->id,
@@ -122,6 +129,8 @@ class AnakController extends Controller
 
         DraftFormulir::selesai($request->user(), 'stunting.create');
 
+        DataBaruMenungguVerifikasi::kirim($anak, $anak->nama_anak, 'stunting', Permission::StuntingVerify->value, route('stunting.show', $anak));
+
         return redirect()->route('stunting.show', $anak)
             ->with('status', 'Pendataan berhasil disimpan dan berstatus Dalam Verifikasi.');
     }
@@ -129,7 +138,7 @@ class AnakController extends Controller
     public function show(Anak $anak): View
     {
         $anak->load([
-            'kecamatan', 'desaKelurahan', 'petugas',
+            'kecamatan', 'desaKelurahan', 'petugas', 'keluarga',
             'orangTua',
             'riwayatKehamilan',
             'riwayatKelahiran',
@@ -142,8 +151,16 @@ class AnakController extends Controller
             'riwayatVerifikasi.verifikator',
         ]);
 
+        $titik = $anak->pengukurans->sortBy('tanggal_pengukuran')->map(fn ($p) => [
+            'bulan' => round($anak->tanggal_lahir->diffInDays($p->tanggal_pengukuran) / 30.4375, 1),
+            'tb' => (float) $p->panjang_tinggi_badan,
+            'bb' => (float) $p->berat_badan,
+        ])->values();
+
         return view('stunting.show', [
             'anak' => $anak,
+            'kurvaWho' => app(AntropometriWho::class)->kurva($anak->jenis_kelamin),
+            'titikPertumbuhan' => $titik,
         ]);
     }
 
@@ -175,6 +192,10 @@ class AnakController extends Controller
                 'nama_ibu' => $data['orang_tua']['nama_ibu_lengkap'],
                 'nomor_hp_orang_tua' => $data['nomor_hp_orang_tua'] ?? null,
                 'alamat' => $data['alamat'],
+                'rt' => $data['rt'] ?? null,
+                'rw' => $data['rw'] ?? null,
+                'puskesmas' => $data['puskesmas'] ?? null,
+                'posyandu' => $data['posyandu'] ?? null,
                 'kecamatan_id' => $data['kecamatan_id'],
                 'desa_kelurahan_id' => $data['desa_kelurahan_id'],
             ]);
@@ -368,9 +389,8 @@ class AnakController extends Controller
             'lingkar_lengan_atas' => $row['lingkar_lengan_atas'] ?? null,
             'petugas_pengukur_id' => $request->user()->id,
             'tempat_pengukuran' => $row['tempat_pengukuran'] ?? null,
+            'cara_ukur' => $row['cara_ukur'] ?? null,
             'indikator_antropometri' => 'BB/U, TB/U, BB/TB',
-            'hasil_kategori' => $row['hasil_kategori'] ?? null,
-            'status_gizi' => $row['status_gizi'] ?? null,
             'status_bb_u' => $row['status_bb_u'] ?? null,
         ]);
     }
@@ -402,6 +422,11 @@ class AnakController extends Controller
             'pneumonia' => (bool) ($row['pneumonia'] ?? false),
             'obat_cacing' => (bool) ($row['obat_cacing'] ?? false),
             'memiliki_jkn' => (bool) ($row['memiliki_jkn'] ?? false),
+            'memiliki_buku_kia' => (bool) ($row['memiliki_buku_kia'] ?? false),
+            'ikut_kelas_ibu_balita' => (bool) ($row['ikut_kelas_ibu_balita'] ?? false),
+            'penerima_mbg' => (bool) ($row['penerima_mbg'] ?? false),
+            'jumlah_vitamin_a' => ($row['jumlah_vitamin_a'] ?? '') !== '' ? (int) $row['jumlah_vitamin_a'] : null,
+            'hasil_kpsp' => $row['hasil_kpsp'] ?? null,
         ]);
     }
 
