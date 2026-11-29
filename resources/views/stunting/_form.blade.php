@@ -235,7 +235,7 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Penghasilan Ayah</label>
-                    <div class="input-group"><span class="input-group-text">Rp</span><input type="number" min="0" step="0.01" name="orang_tua[penghasilan_ayah]" class="form-control"
+                    <div class="input-group"><span class="input-group-text">Rp</span><input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="orang_tua[penghasilan_ayah]" class="form-control"
                         value="{{ $orangTua['penghasilan_ayah'] ?? '' }}"></div>
                 </div>
             </div>
@@ -275,7 +275,7 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Penghasilan Ibu</label>
-                    <div class="input-group"><span class="input-group-text">Rp</span><input type="number" min="0" step="0.01" name="orang_tua[penghasilan_ibu]" class="form-control"
+                    <div class="input-group"><span class="input-group-text">Rp</span><input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="orang_tua[penghasilan_ibu]" class="form-control"
                         value="{{ $orangTua['penghasilan_ibu'] ?? '' }}"></div>
                 </div>
             </div>
@@ -841,6 +841,7 @@
 
 @push('scripts')
     <script src="{{ asset('assets/js/draft-formulir.js') }}?v={{ filemtime(public_path('assets/js/draft-formulir.js')) }}"></script>
+    <script src="{{ asset('assets/js/input-rupiah.js') }}?v={{ filemtime(public_path('assets/js/input-rupiah.js')) }}"></script>
     <script src="{{ asset('assets/js/kelengkapan-form.js') }}"></script>
     <script>
         (function () {

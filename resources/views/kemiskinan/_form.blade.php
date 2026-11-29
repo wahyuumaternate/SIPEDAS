@@ -253,8 +253,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label d-none d-md-block">&nbsp;</label>
+                <div class="col-md-4 align-self-end">
                     <div class="form-check form-check-card">
                         <input type="hidden" name="kondisi_ekonomi[perlindungan_ketenagakerjaan]" value="0">
                         <input type="checkbox" class="form-check-input"
@@ -285,7 +284,7 @@
                         <label class="form-label">{{ $label }}</label>
                         <div class="input-group">
                             <span class="input-group-text">Rp</span>
-                            <input type="number" min="0" step="0.01" name="kondisi_ekonomi[{{ $field }}]"
+                            <input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="kondisi_ekonomi[{{ $field }}]"
                                 class="form-control" data-hitung="pendapatan" value="{{ $ekonomi[$field] ?? 0 }}">
                         </div>
                     </div>
@@ -309,7 +308,7 @@
                         <label class="form-label">{{ $label }}</label>
                         <div class="input-group">
                             <span class="input-group-text">Rp</span>
-                            <input type="number" min="0" step="0.01" name="kondisi_ekonomi[{{ $field }}]"
+                            <input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="kondisi_ekonomi[{{ $field }}]"
                                 class="form-control" data-hitung="pengeluaran" value="{{ $ekonomi[$field] ?? 0 }}">
                         </div>
                     </div>
@@ -614,6 +613,7 @@
 
 @push('scripts')
     <script src="{{ asset('assets/js/draft-formulir.js') }}?v={{ filemtime(public_path('assets/js/draft-formulir.js')) }}"></script>
+    <script src="{{ asset('assets/js/input-rupiah.js') }}?v={{ filemtime(public_path('assets/js/input-rupiah.js')) }}"></script>
     <script src="{{ asset('assets/js/kelengkapan-form.js') }}"></script>
     <script>
         (function() {
@@ -658,7 +658,7 @@
 
             function jumlahkan(jenis) {
                 return Array.from(form.querySelectorAll('[data-hitung="' + jenis + '"]'))
-                    .reduce((total, el) => total + (parseFloat(el.value) || 0), 0);
+                    .reduce((total, el) => total + (InputRupiah.nilai(el) || 0), 0);
             }
 
             function perbaruiRingkasanKeuangan() {
@@ -846,8 +846,8 @@
                                 <option value="sewa" ${data.status_kepemilikan === 'sewa' ? 'selected' : ''}>Sewa</option>
                                 <option value="lainnya" ${data.status_kepemilikan === 'lainnya' ? 'selected' : ''}>Lainnya</option>
                             </select></div>
-                        <div class="col-md-4"><label class="form-label small">Perkiraan Nilai (Rp)</label>
-                            <input type="number" min="0" step="0.01" name="aset[${i}][perkiraan_nilai]" class="form-control form-control-sm" value="${data.perkiraan_nilai || ''}"></div>
+                        <div class="col-md-4"><label class="form-label small">Perkiraan Nilai</label>
+                            <div class="input-group input-group-sm"><span class="input-group-text">Rp</span><input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="aset[${i}][perkiraan_nilai]" class="form-control" value="${data.perkiraan_nilai || ''}"></div></div>
                         <div class="col-12"><label class="form-label small">Keterangan</label>
                             <input type="text" name="aset[${i}][keterangan]" class="form-control form-control-sm" value="${data.keterangan || ''}"></div>
                     </div>`;

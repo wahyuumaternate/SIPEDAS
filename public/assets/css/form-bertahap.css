@@ -182,7 +182,9 @@
 }
 
 .form-check-card .form-check-label {
+    min-width: 0;
     font-size: 0.875rem;
+    overflow-wrap: anywhere;
     cursor: pointer;
 }
 
