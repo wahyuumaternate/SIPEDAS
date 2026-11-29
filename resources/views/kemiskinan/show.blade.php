@@ -101,7 +101,7 @@
         @endforeach
 
         <form method="POST" action="{{ route('kemiskinan.destroy', $keluarga) }}" class="ms-auto"
-            onsubmit="return confirm('Hapus data keluarga ini?');">
+            data-konfirmasi="Data keluarga {{ $keluarga->nama_kepala_keluarga }} akan dihapus. Tindakan ini tidak dapat dibatalkan dari aplikasi." data-konfirmasi-tipe="bahaya" data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-judul="Hapus data keluarga?">
             @csrf
             @method('DELETE')
             <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Hapus</button>
@@ -323,7 +323,7 @@
                             <p class="small mb-0 text-truncate">{{ str($dok->jenis_dokumentasi)->replace('_', ' ')->title() }}</p>
                             <p class="text-muted small mb-1">{{ $dok->pengunggah?->nama }} · {{ $dok->tanggal_upload?->format('d M Y') }}</p>
                             <form method="POST" action="{{ route('kemiskinan.dokumen.destroy', [$keluarga, $dok]) }}"
-                                onsubmit="return confirm('Hapus dokumentasi ini?');">
+                                data-konfirmasi="Dokumentasi ini akan dihapus. Tindakan ini tidak dapat dibatalkan dari aplikasi." data-konfirmasi-tipe="bahaya" data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-judul="Hapus dokumentasi?">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-outline-danger btn-sm">Hapus</button>

@@ -82,7 +82,7 @@ class RoleSeeder extends Seeder
             [
                 'slug' => 'petugas-puskesmas',
                 'nama' => 'Petugas Puskesmas',
-                'deskripsi' => 'Akun puskesmas untuk menginput data stunting, pengukuran, dan data sasaran.',
+                'deskripsi' => 'Akun puskesmas untuk menginput data stunting dan pengukuran.',
                 'hak_akses' => [
                     Permission::StuntingView->value,
                     Permission::StuntingCreate->value,

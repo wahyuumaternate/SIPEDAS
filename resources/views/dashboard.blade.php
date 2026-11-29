@@ -2,6 +2,10 @@
 
 @section('title', 'Dashboard')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}?v={{ filemtime(public_path('assets/css/dashboard.css')) }}">
+@endpush
+
 @section('content')
 
     @include('partials.page-heading', [
@@ -11,14 +15,17 @@
         'description' => 'Pantau progres pendataan kemiskinan ekstrem dan stunting Kota Ternate secara real-time.',
     ])
 
+    @include('partials.perlu-tindakan')
+
     @if ($kpiPimpinan)
         <section class="mb-3" aria-label="Ringkasan pimpinan">
             <div class="row g-3 mb-3">
                 @foreach ([['prevalensi', 'Prevalensi stunting', 'bi-activity'], ['desil12', 'KK desil 1–2', 'bi-house-exclamation'], ['valid', 'Data valid', 'bi-patch-check'], ['terpantau', 'Anak terpantau', 'bi-clipboard2-pulse']] as [$kunci, $judul, $ikon])
                     <div class="col-6 col-lg-3">
-                        <div class="panel p-3 h-100">
-                            <p class="text-muted small mb-1"><i class="bi {{ $ikon }}"></i> {{ $judul }}</p>
-                            <p class="h3 mb-0">{{ $kpiPimpinan['kpi'][$kunci]['nilai'] }}%</p>
+                        <div class="panel kpi-card h-100">
+                            <span class="kpi-icon"><i class="bi {{ $ikon }}" aria-hidden="true"></i></span>
+                            <p class="kpi-label">{{ $judul }}</p>
+                            <p class="kpi-value">{{ $kpiPimpinan['kpi'][$kunci]['nilai'] }}%</p>
                             <p class="small text-muted mb-0">{{ $kpiPimpinan['kpi'][$kunci]['catatan'] }}</p>
                         </div>
                     </div>
@@ -66,49 +73,6 @@
         @endpush
     @endif
 
-    @if (! empty($perluTindakan['perbaikan']) || ! empty($perluTindakan['jatuh_tempo']) || ($perluTindakan['antrian']['jumlah'] ?? 0) > 0 || $perluTindakan['draft'] > 0)
-        <section class="panel p-3 mb-3" aria-label="Perlu tindakan">
-            <h2 class="h5 mb-3"><i class="bi bi-list-check"></i> Perlu Tindakan Anda</h2>
-            <div class="row g-3">
-                @if (($perluTindakan['antrian']['jumlah'] ?? 0) > 0)
-                    <div class="col-md-4">
-                        <p class="mb-1"><strong>{{ number_format($perluTindakan['antrian']['jumlah']) }}</strong> data menunggu verifikasi</p>
-                        @if ($perluTindakan['antrian']['hari_tertua'] !== null)
-                            <p class="small text-muted mb-2">Antrian tertua {{ $perluTindakan['antrian']['hari_tertua'] }} hari.</p>
-                        @endif
-                        <a class="btn btn-primary btn-sm" href="{{ $perluTindakan['antrian']['url'] }}">Mulai verifikasi</a>
-                    </div>
-                @endif
-                @if (! empty($perluTindakan['perbaikan']))
-                    <div class="col-md-5">
-                        <p class="mb-1"><strong>Data Anda yang perlu diperbaiki</strong></p>
-                        <ul class="list-unstyled small mb-0">
-                            @foreach ($perluTindakan['perbaikan'] as $item)
-                                <li><span class="badge text-bg-warning">{{ $item['jenis'] }}</span> <a href="{{ $item['url'] }}">{{ $item['nama'] }}</a></li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-                @if (! empty($perluTindakan['jatuh_tempo']))
-                    <div class="col-md-5">
-                        <p class="mb-1"><strong>Perlu diukur ulang</strong></p>
-                        <ul class="list-unstyled small mb-0">
-                            @foreach ($perluTindakan['jatuh_tempo'] as $item)
-                                <li><a href="{{ $item['url'] }}">{{ $item['nama'] }}</a> <span class="text-muted">· {{ $item['hari'] === null ? 'belum pernah diukur' : $item['hari'].' hari lalu' }}</span></li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-                @if ($perluTindakan['draft'] > 0)
-                    <div class="col-md-3">
-                        <p class="mb-0"><strong>{{ $perluTindakan['draft'] }}</strong> draf formulir belum diselesaikan</p>
-                        <p class="small text-muted mb-0">Buka form pendataan untuk melanjutkan.</p>
-                    </div>
-                @endif
-            </div>
-        </section>
-    @endif
-
     {{--
     Catatan implementasi (PRD Bagian 11-13):
     - Dashboard hanya menampilkan HASIL PENDATAAN, bukan metrik transaksi/penjualan.
@@ -119,97 +83,9 @@
       tampilkan status "belum ada data", bukan angka fiktif.
   --}}
 
-    <style>
-        /* ===== Tab switch dashboard (Kemiskinan / Stunting) ===== */
-        .dashboard-tabs {
-            display: inline-flex;
-            gap: 4px;
-            background: #f1f5f9;
-            padding: 4px;
-            border-radius: 10px;
-            margin-bottom: 1rem;
-        }
-
-        .dashboard-tabs .nav-link {
-            border: 0;
-            border-radius: 8px;
-            padding: 8px 18px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: #64748b;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .dashboard-tabs .nav-link.active {
-            background: #fff;
-            color: #1e293b;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-        }
-
-        /* ===== Baris statistik sekunder (stat strip) ===== */
-        .stat-strip {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0;
-            border-radius: 12px;
-            overflow: hidden;
-            border: 1px solid #e2e8f0;
-        }
-
-        .stat-strip-item {
-            flex: 1 1 160px;
-            padding: 14px 18px;
-            border-right: 1px solid #e2e8f0;
-        }
-
-        .stat-strip-item:last-child {
-            border-right: none;
-        }
-
-        .stat-strip-value {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: #1e293b;
-        }
-
-        .stat-strip-label {
-            font-size: 0.78rem;
-            color: #64748b;
-        }
-
-        /* ===== Pipeline status verifikasi ===== */
-        .status-pipeline-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 0;
-            border-bottom: 1px dashed #e2e8f0;
-        }
-
-        .status-pipeline-item:last-child {
-            border-bottom: none;
-        }
-
-        .status-pipeline-label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.875rem;
-            color: #334155;
-        }
-
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            display: inline-block;
-        }
-    </style>
 
     <section class="panel mb-3">
-        <form method="GET" action="{{ route('dashboard') }}" class="row g-2 align-items-end p-3">
+        <form method="GET" action="{{ route('dashboard') }}" class="row g-2 align-items-end">
             <div class="col-6 col-md-3">
                 <label class="form-label small" for="kecamatan_id">Kecamatan</label>
                 <select class="form-select form-select-sm" id="kecamatan_id" name="kecamatan_id">
@@ -241,12 +117,12 @@
                 <label class="form-label small" for="dari">Dari Tanggal</label>
                 <input type="date" class="form-control form-control-sm" id="dari" name="dari" value="{{ $filters['dari'] ?? '' }}">
             </div>
-            <div class="col-6 col-md-1">
-                <label class="form-label small" for="sampai">Sampai</label>
+            <div class="col-6 col-md-2">
+                <label class="form-label small" for="sampai">Sampai Tanggal</label>
                 <input type="date" class="form-control form-control-sm" id="sampai" name="sampai" value="{{ $filters['sampai'] ?? '' }}">
             </div>
-            <div class="col-6 col-md-1 d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="bi bi-search"></i></button>
+            <div class="col-12 d-flex gap-2 justify-content-end">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search" aria-hidden="true"></i> Terapkan Filter</button>
                 <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
             </div>
         </form>

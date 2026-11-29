@@ -4,9 +4,10 @@
  * - Setiap perubahan disimpan ke peramban (localStorage) ±1 detik setelah mengetik — tetap jalan saat offline.
  * - Draft juga dikirim ke server setiap beberapa detik bila online (dicoba ulang saat koneksi kembali).
  * - Saat formulir dibuka lagi, tersedia pilihan "Lanjutkan Draft" atau "Buang Draft".
+ *   Bila dibuka lewat "Lanjutkan Pengisian" (opsi langsungPulihkan), isian langsung dipulihkan.
  * - Draft dihapus server setelah data berhasil disimpan; layout membersihkan salinan di peramban.
  *
- * Pemakaian: DraftFormulir.pasang(formElement, { kunci, url, userId, status, repeaters, abaikan, adaInputLama, diperbaruiPada })
+ * Pemakaian: DraftFormulir.pasang(formElement, { kunci, url, userId, status, repeaters, abaikan, adaInputLama, diperbaruiPada, langsungPulihkan })
  */
 (function () {
     'use strict';
@@ -218,24 +219,48 @@
             sedangPulih = false;
         }
 
-        function tampilkanTawaran(draft) {
+        function lanjutkan(draft) {
+            pulihkan(draft.isian);
+            tulisStatus(`Draft dipulihkan · ${waktu(draft.disimpanPada)}. Periksa kembali sebelum menyimpan.`, 'text-success');
+        }
+
+        // sudahDipulihkan: isian sudah tampil di formulir, banner hanya memberi tahu dan menawarkan buang.
+        function tampilkanTawaran(draft, sudahDipulihkan) {
             const banner = document.createElement('div');
             banner.className = 'alert alert-warning d-flex flex-wrap align-items-center gap-2';
             banner.setAttribute('role', 'status');
             banner.innerHTML = '<i class="bi bi-clock-history" aria-hidden="true"></i>'
-                + '<span class="me-auto">Ada draft isian yang belum disimpan (terakhir <strong></strong>). Lanjutkan pengisian?</span>'
-                + '<button type="button" class="btn btn-warning btn-sm" data-aksi="pulihkan">Lanjutkan Draft</button>'
+                + (sudahDipulihkan
+                    ? '<span class="me-auto">Melanjutkan draft yang disimpan <strong></strong>. Periksa kembali sebelum menyimpan.</span>'
+                    : '<span class="me-auto">Ada draft isian yang belum disimpan (terakhir <strong></strong>). Lanjutkan pengisian?</span>'
+                        + '<button type="button" class="btn btn-warning btn-sm" data-aksi="pulihkan">Lanjutkan Draft</button>')
                 + '<button type="button" class="btn btn-outline-secondary btn-sm" data-aksi="buang">Buang Draft</button>';
             banner.querySelector('strong').textContent = waktu(draft.disimpanPada);
             form.parentNode.insertBefore(banner, form);
 
-            banner.querySelector('[data-aksi="pulihkan"]').addEventListener('click', function () {
-                pulihkan(draft.isian);
+            banner.querySelector('[data-aksi="pulihkan"]')?.addEventListener('click', function () {
+                lanjutkan(draft);
                 banner.remove();
-                tulisStatus(`Draft dipulihkan · ${waktu(draft.disimpanPada)}. Periksa kembali sebelum menyimpan.`, 'text-success');
             });
-            banner.querySelector('[data-aksi="buang"]').addEventListener('click', function () {
-                if (!confirm('Buang draft ini? Isian draft tidak dapat dikembalikan.')) {
+            banner.querySelector('[data-aksi="buang"]').addEventListener('click', async function () {
+                const ya = await window.Dialog.konfirmasi({
+                    tipe: 'bahaya',
+                    judul: 'Buang draft?',
+                    pesan: 'Isian draft ini tidak dapat dikembalikan.',
+                    tombol: 'Ya, buang',
+                });
+                if (!ya) {
+                    return;
+                }
+                if (sudahDipulihkan) {
+                    // Cegah isian yang sudah tampil tersimpan lagi, lalu muat formulir kosong.
+                    sedangKirimForm = true;
+                    clearTimeout(jedaLokal);
+                    clearTimeout(jedaServer);
+                    perluKirim = false;
+                    hapusLokal();
+                    await hapusServer();
+                    window.location.replace(window.location.pathname);
                     return;
                 }
                 hapusLokal();
@@ -292,7 +317,13 @@
                 return;
             }
 
-            tampilkanTawaran(kandidat);
+            if (opsi.langsungPulihkan) {
+                lanjutkan(kandidat);
+                tampilkanTawaran(kandidat, true);
+                return;
+            }
+
+            tampilkanTawaran(kandidat, false);
         }
 
         // ===== Pemicu =====

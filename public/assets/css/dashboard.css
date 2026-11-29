@@ -1,0 +1,49 @@
+/* ===== Perlu Tindakan Anda ===== */
+.todo-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+.todo-total { font-size: .75rem; font-weight: 600; padding: .2rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--admin-primary) 12%, transparent); color: var(--admin-primary); }
+.todo-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: stretch; }
+.todo-card { --todo-accent: var(--admin-primary); display: flex; flex-direction: column; gap: .75rem; padding: 1rem; margin: 0; border-top: 3px solid var(--todo-accent); }
+.todo-danger { --todo-accent: var(--admin-danger); }
+.todo-warning { --todo-accent: var(--admin-warning); }
+.todo-neutral { --todo-accent: var(--admin-muted); }
+.todo-card header { display: flex; align-items: center; gap: .75rem; }
+.todo-card header > div { flex: 1; min-width: 0; }
+.todo-card h3 { font-size: .95rem; font-weight: 700; margin: 0; }
+.todo-card header p { font-size: .78rem; color: var(--admin-muted); margin: 0; }
+.todo-icon { display: inline-grid; place-items: center; flex: 0 0 40px; height: 40px; border-radius: 10px; font-size: 1.15rem; color: var(--todo-accent); background: color-mix(in srgb, var(--todo-accent) 14%, transparent); }
+.todo-count { font-size: 1.9rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--todo-accent); }
+.todo-note { font-size: .78rem; color: var(--admin-muted); margin: 0; }
+.todo-cta { margin-top: auto; align-self: stretch; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+.todo-list { list-style: none; margin: 0; padding: 0; }
+.todo-list li + li { border-top: 1px solid var(--admin-border); }
+.todo-list a { display: flex; align-items: center; gap: .5rem; min-height: 40px; padding: .35rem .4rem; border-radius: 8px; color: var(--admin-text); font-size: .85rem; }
+.todo-list a:hover, .todo-list a:focus-visible { background: color-mix(in srgb, var(--todo-accent) 10%, transparent); }
+.todo-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.todo-meta { font-size: .75rem; color: var(--admin-muted); white-space: nowrap; }
+.todo-list i { color: var(--admin-muted); font-size: .75rem; }
+.todo-empty { display: flex; align-items: center; gap: .9rem; padding: 1rem; margin: 0; }
+.todo-empty i { font-size: 1.75rem; color: var(--admin-success); }
+
+/* ===== KPI pimpinan ===== */
+.kpi-card { position: relative; padding: 1rem; margin: 0; }
+.kpi-icon { position: absolute; top: .9rem; right: .9rem; font-size: 1.25rem; color: var(--admin-primary); }
+.kpi-label { font-size: .8rem; color: var(--admin-muted); margin: 0 2rem .25rem 0; }
+.kpi-value { font-size: 1.75rem; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
+
+/* ===== Tab dashboard (Kemiskinan / Stunting) ===== */
+.dashboard-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 1rem; border-radius: 10px; background: var(--admin-surface); border: 1px solid var(--admin-border); }
+.dashboard-tabs .nav-link { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 18px; border: 0; border-radius: 8px; font-size: .9rem; font-weight: 600; color: var(--admin-muted); }
+.dashboard-tabs .nav-link.active { background: var(--admin-primary); color: #fff; }
+
+/* ===== Statistik sekunder ===== */
+.stat-strip { display: flex; flex-wrap: wrap; border-radius: 12px; overflow: hidden; border: 1px solid var(--admin-border); background: var(--admin-surface); }
+.stat-strip-item { flex: 1 1 160px; padding: 14px 18px; border-right: 1px solid var(--admin-border); }
+.stat-strip-item:last-child { border-right: none; }
+.stat-strip-value { font-size: 1.25rem; font-weight: 700; color: var(--admin-text); font-variant-numeric: tabular-nums; }
+.stat-strip-label { font-size: .78rem; color: var(--admin-muted); }
+
+/* ===== Pipeline status verifikasi ===== */
+.status-pipeline-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed var(--admin-border); }
+.status-pipeline-item:last-child { border-bottom: none; }
+.status-pipeline-label { display: flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--admin-text); }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }

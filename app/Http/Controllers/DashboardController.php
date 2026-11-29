@@ -61,44 +61,101 @@ class DashboardController extends Controller
     }
 
     /**
-     * Ringkasan pekerjaan yang menunggu user: perbaikan data milik petugas dan antrian verifikasi.
+     * Ringkasan pekerjaan yang menunggu user: antrian verifikasi, perbaikan data, pengukuran ulang, dan draft.
      *
-     * @return array{jatuh_tempo: array<int, array{nama: string, url: string, hari: int|null}>, perbaikan: array<int, array{jenis: string, nama: string, url: string}>, antrian: array{jumlah: int, hari_tertua: int|null, url: string}|null, draft: int}
+     * @return array{
+     *     antrian: array<int, array{modul: string, jumlah: int, hari_tertua: int|null, url: string}>,
+     *     perbaikan: array<int, array{jenis: string, nama: string, url: string}>,
+     *     jumlah_perbaikan: int,
+     *     jatuh_tempo: array<int, array{nama: string, url: string, hari: int|null}>,
+     *     jumlah_jatuh_tempo: int,
+     *     draft: array<int, array{label: string, url: string, disimpan_pada: Carbon}>,
+     *     total: int
+     * }
      */
     private function perluTindakan(Request $request): array
     {
         $user = $request->user();
+        $antrian = [];
         $perbaikan = collect();
+        $jumlahPerbaikan = 0;
 
-        if ($user->hasPermission(Permission::KemiskinanView)) {
-            $perbaikan = $perbaikan->concat(Keluarga::where('petugas_id', $user->id)->where('status_data', 'perlu_perbaikan')->latest('updated_at')->limit(5)->get()
-                ->map(fn (Keluarga $k) => ['jenis' => 'Kemiskinan', 'nama' => $k->nama_kepala_keluarga, 'url' => route('kemiskinan.show', $k)]));
-        }
-        if ($user->hasPermission(Permission::StuntingView)) {
-            $perbaikan = $perbaikan->concat(Anak::where('petugas_id', $user->id)->where('status_data', 'perlu_perbaikan')->latest('updated_at')->limit(5)->get()
-                ->map(fn (Anak $a) => ['jenis' => 'Stunting', 'nama' => $a->nama_anak, 'url' => route('stunting.show', $a)]));
+        $modul = [
+            ['Kemiskinan', Keluarga::class, 'nama_kepala_keluarga', Permission::KemiskinanView, Permission::KemiskinanVerify, 'kemiskinan'],
+            ['Stunting', Anak::class, 'nama_anak', Permission::StuntingView, Permission::StuntingVerify, 'stunting'],
+        ];
+
+        foreach ($modul as [$label, $model, $kolomNama, $izinLihat, $izinVerifikasi, $rute]) {
+            if ($user->hasPermission($izinVerifikasi)) {
+                $menunggu = $model::where('status_data', 'dalam_verifikasi');
+                $jumlah = $menunggu->count();
+
+                if ($jumlah > 0) {
+                    $tertua = $menunggu->min('tanggal_pendataan');
+                    $antrian[] = [
+                        'modul' => $label,
+                        'jumlah' => $jumlah,
+                        'hari_tertua' => $tertua ? (int) Carbon::parse($tertua)->diffInDays(now()) : null,
+                        'url' => route("{$rute}.verifikasi.index"),
+                    ];
+                }
+            }
+
+            if ($user->hasPermission($izinLihat)) {
+                $milik = $model::where('petugas_id', $user->id)->where('status_data', 'perlu_perbaikan');
+                $jumlahPerbaikan += $milik->count();
+                $perbaikan = $perbaikan->concat($milik->latest('updated_at')->limit(5)->get()
+                    ->map(fn (Keluarga|Anak $data) => ['jenis' => $label, 'nama' => $data->{$kolomNama}, 'url' => route("{$rute}.show", $data)]));
+            }
         }
 
-        $antrian = null;
-        $bisaVerifikasi = $user->hasPermission(Permission::KemiskinanVerify) || $user->hasPermission(Permission::StuntingVerify);
-        if ($bisaVerifikasi) {
-            $keluarga = $user->hasPermission(Permission::KemiskinanVerify) ? Keluarga::where('status_data', 'dalam_verifikasi') : null;
-            $anak = $user->hasPermission(Permission::StuntingVerify) ? Anak::where('status_data', 'dalam_verifikasi') : null;
-            $tertua = collect([$keluarga?->min('tanggal_pendataan'), $anak?->min('tanggal_pendataan')])->filter()->min();
-
-            $antrian = [
-                'jumlah' => (int) $keluarga?->count() + (int) $anak?->count(),
-                'hari_tertua' => $tertua ? (int) Carbon::parse($tertua)->diffInDays(now()) : null,
-                'url' => $user->hasPermission(Permission::KemiskinanVerify) ? route('kemiskinan.verifikasi.index') : route('stunting.verifikasi.index'),
-            ];
-        }
+        $jatuhTempo = $this->anakPerluDiukur($user);
+        $draft = $this->draftBelumSelesai($user);
 
         return [
-            'jatuh_tempo' => $this->anakPerluDiukur($user),
-            'perbaikan' => $perbaikan->take(8)->all(),
             'antrian' => $antrian,
-            'draft' => DraftFormulir::where('user_id', $user->id)->count(),
+            'perbaikan' => $perbaikan->take(5)->all(),
+            'jumlah_perbaikan' => $jumlahPerbaikan,
+            'jatuh_tempo' => $jatuhTempo->take(5)->all(),
+            'jumlah_jatuh_tempo' => $jatuhTempo->count(),
+            'draft' => $draft,
+            'total' => array_sum(array_column($antrian, 'jumlah')) + $jumlahPerbaikan + $jatuhTempo->count() + count($draft),
         ];
+    }
+
+    /**
+     * Draft formulir milik user beserta tautan untuk langsung melanjutkannya. Draft ubah data
+     * yang datanya sudah tidak ada, atau yang hak aksesnya sudah dicabut, dilewati.
+     *
+     * @return array<int, array{label: string, url: string, disimpan_pada: Carbon}>
+     */
+    private function draftBelumSelesai(User $user): array
+    {
+        return DraftFormulir::where('user_id', $user->id)->latest('disimpan_pada')->get()
+            ->map(function (DraftFormulir $draft) use ($user) {
+                [$modul, $aksi, $id] = explode('.', $draft->kunci) + [2 => null];
+
+                if (! $user->hasPermission("{$modul}.{$aksi}")) {
+                    return null;
+                }
+
+                $label = $modul === 'kemiskinan' ? 'Kemiskinan' : 'Stunting';
+
+                if ($aksi === 'create') {
+                    return ['label' => "Pendataan baru {$label}", 'url' => route("{$modul}.create", ['lanjutkan' => 1]), 'disimpan_pada' => $draft->disimpan_pada];
+                }
+
+                $data = $modul === 'kemiskinan' ? Keluarga::find($id) : Anak::find($id);
+
+                return $data === null ? null : [
+                    'label' => "Ubah data {$label}: ".($modul === 'kemiskinan' ? $data->nama_kepala_keluarga : $data->nama_anak),
+                    'url' => route("{$modul}.edit", [$data, 'lanjutkan' => 1]),
+                    'disimpan_pada' => $draft->disimpan_pada,
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 
     /**
@@ -170,12 +227,12 @@ class DashboardController extends Controller
      * Anak aktif milik petugas yang pengukuran terakhirnya melewati batas: 30 hari untuk anak
      * stunting, 90 hari untuk lainnya. Anak yang belum pernah diukur ikut ditampilkan.
      *
-     * @return array<int, array{nama: string, url: string, hari: int|null}>
+     * @return Collection<int, array{nama: string, url: string, hari: int|null}>
      */
-    private function anakPerluDiukur(User $user): array
+    private function anakPerluDiukur(User $user): Collection
     {
         if (! $user->hasPermission(Permission::StuntingEdit)) {
-            return [];
+            return collect();
         }
 
         return Anak::query()
@@ -194,9 +251,7 @@ class DashboardController extends Controller
             })
             ->filter()
             ->sortByDesc(fn (array $a) => $a['hari'] ?? PHP_INT_MAX)
-            ->take(8)
-            ->values()
-            ->all();
+            ->values();
     }
 
     /**

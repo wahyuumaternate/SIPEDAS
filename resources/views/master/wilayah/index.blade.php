@@ -65,7 +65,7 @@
                                     <i class="bi bi-pencil"></i>
                                 </button>
                                 <form method="POST" action="{{ route('master.wilayah.kecamatan.destroy', $kecamatan) }}"
-                                    class="d-inline" onsubmit="return confirm('Hapus kecamatan ini?');">
+                                    class="d-inline" data-konfirmasi="Kecamatan ini akan dihapus. Tindakan ini tidak dapat dibatalkan dari aplikasi." data-konfirmasi-tipe="bahaya" data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-judul="Hapus kecamatan?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>

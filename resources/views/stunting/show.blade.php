@@ -75,7 +75,7 @@
         @endforeach
 
         <form method="POST" action="{{ route('stunting.destroy', $anak) }}" class="ms-auto"
-            onsubmit="return confirm('Hapus data anak ini?');">
+            data-konfirmasi="Data anak {{ $anak->nama_anak }} akan dihapus. Tindakan ini tidak dapat dibatalkan dari aplikasi." data-konfirmasi-tipe="bahaya" data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-judul="Hapus data anak?">
             @csrf
             @method('DELETE')
             <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Hapus</button>
@@ -363,7 +363,7 @@
                                 <td>{{ $p->petugasPengukur?->nama }}</td>
                                 <td>
                                     <form method="POST" action="{{ route('stunting.pengukuran.destroy', [$anak, $p]) }}"
-                                        onsubmit="return confirm('Hapus data pengukuran ini?');">
+                                        data-konfirmasi="Data pengukuran ini akan dihapus. Tindakan ini tidak dapat dibatalkan dari aplikasi." data-konfirmasi-tipe="bahaya" data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-judul="Hapus pengukuran?">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-outline-danger btn-sm">Hapus</button>
@@ -441,7 +441,7 @@
                             <p class="small mb-0 text-truncate">{{ str($dok->jenis_dokumentasi)->replace('_', ' ')->title() }}</p>
                             <p class="text-muted small mb-1">{{ $dok->pengunggah?->nama }} · {{ $dok->tanggal_upload?->format('d M Y') }}</p>
                             <form method="POST" action="{{ route('stunting.dokumen.destroy', [$anak, $dok]) }}"
-                                onsubmit="return confirm('Hapus dokumentasi ini?');">
+                                data-konfirmasi="Dokumentasi ini akan dihapus. Tindakan ini tidak dapat dibatalkan dari aplikasi." data-konfirmasi-tipe="bahaya" data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-judul="Hapus dokumentasi?">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-outline-danger btn-sm">Hapus</button>

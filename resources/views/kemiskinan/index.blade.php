@@ -36,15 +36,6 @@
         <div class="alert alert-success">{{ session('status') }}</div>
     @endif
 
-    @if ($draftTertunda)
-        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
-            <i class="bi bi-clock-history" aria-hidden="true"></i>
-            <span class="me-auto">Anda memiliki draft pendataan yang belum disimpan
-                (terakhir {{ $draftTertunda->disimpan_pada->translatedFormat('d M Y H:i') }}).</span>
-            <a href="{{ route('kemiskinan.create') }}" class="btn btn-warning btn-sm">Lanjutkan Pengisian</a>
-        </div>
-    @endif
-
     <section class="panel mb-3">
         <form method="GET" action="{{ route('kemiskinan.index') }}" class="row g-2 align-items-end">
             <div class="col-12 col-md-3">
@@ -86,6 +77,25 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @if ($draftTertunda && $keluargas->onFirstPage())
+                        <tr class="table-warning">
+                            <td>
+                                <p class="fw-semibold mb-0">{{ $ringkasanDraft['nama_kepala_keluarga'] ?? 'Nama belum diisi' }}</p>
+                                <p class="text-muted small mb-0">NIK: {{ $ringkasanDraft['nik_kepala_keluarga'] ?: '-' }} · KK: {{ $ringkasanDraft['nomor_kk'] ?? '-' }}</p>
+                            </td>
+                            <td>
+                                <p class="mb-0">{{ $wilayahDraft['kecamatan'] ?? '-' }}</p>
+                                <p class="text-muted small mb-0">{{ $wilayahDraft['desa'] }}</p>
+                            </td>
+                            <td>{{ $ringkasanDraft['jumlah_anggota'] }} orang</td>
+                            <td>{{ auth()->user()->nama }}</td>
+                            <td><span class="badge text-bg-secondary">Draft</span></td>
+                            <td>{{ $draftTertunda->disimpan_pada->translatedFormat('d M Y H:i') }}</td>
+                            <td class="text-end">
+                                <a class="btn btn-warning btn-sm" href="{{ route('kemiskinan.create', ['lanjutkan' => 1]) }}">Lanjutkan Pengisian</a>
+                            </td>
+                        </tr>
+                    @endif
                     @forelse ($keluargas as $keluarga)
                         <tr>
                             <td>
@@ -109,9 +119,11 @@
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="7" class="text-center text-muted py-4">Belum ada data pendataan.</td>
-                        </tr>
+                        @unless ($draftTertunda)
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">Belum ada data pendataan.</td>
+                            </tr>
+                        @endunless
                     @endforelse
                 </tbody>
             </table>

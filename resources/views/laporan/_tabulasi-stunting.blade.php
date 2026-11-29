@@ -228,4 +228,4 @@
     </div>
 @endforeach
 
-<p class="keterangan">Keterangan: – = data belum diisi (lihat menu Stunting › Data Sasaran tahun {{ $tahun ?? now()->year }}).</p>
+<p class="keterangan">Keterangan: – = data belum tersedia.</p>

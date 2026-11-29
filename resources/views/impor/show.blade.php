@@ -32,7 +32,7 @@
         <p class="mb-2">Status: <strong>{{ ucfirst($berkas->status) }}</strong></p>
         <div class="d-flex flex-wrap gap-2">
             @if ($berkas->status === 'pratinjau' && $berkas->baris_valid > 0)
-                <form method="POST" action="{{ route('impor.proses', $berkas) }}" onsubmit="return confirm('Simpan {{ $berkas->baris_valid }} baris valid? Baris bermasalah dilewati.')">
+                <form method="POST" action="{{ route('impor.proses', $berkas) }}" data-konfirmasi="{{ $berkas->baris_valid }} baris valid akan disimpan. Baris bermasalah dilewati." data-konfirmasi-tipe="sukses" data-konfirmasi-tombol="Ya, simpan" data-konfirmasi-judul="Simpan hasil impor?">
                     @csrf
                     <button class="btn btn-success"><i class="bi bi-check2-circle"></i> Simpan {{ number_format($berkas->baris_valid) }} baris valid</button>
                 </form>

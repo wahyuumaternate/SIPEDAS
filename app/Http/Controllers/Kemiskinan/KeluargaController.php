@@ -8,6 +8,7 @@ use App\Http\Requests\Kemiskinan\UpdateKeluargaRequest;
 use App\Models\AnggotaKeluarga;
 use App\Models\AsetKeluarga;
 use App\Models\AuditLog;
+use App\Models\DesaKelurahan;
 use App\Models\DokumenKeluarga;
 use App\Models\DraftFormulir;
 use App\Models\Kecamatan;
@@ -69,11 +70,19 @@ class KeluargaController extends Controller
 
         $keluargas = $query->latest('tanggal_input')->paginate(15)->withQueryString();
 
+        $draft = $request->user()->hasPermission('kemiskinan.create')
+            ? DraftFormulir::query()->milik($request->user(), 'kemiskinan.create')->first()
+            : null;
+        $ringkasanDraft = $draft?->ringkasanKeluarga();
+
         return view('kemiskinan.index', [
             'keluargas' => $keluargas,
-            'draftTertunda' => $request->user()->hasPermission('kemiskinan.create')
-                ? DraftFormulir::query()->milik($request->user(), 'kemiskinan.create')->first()
-                : null,
+            'draftTertunda' => $draft,
+            'ringkasanDraft' => $ringkasanDraft,
+            'wilayahDraft' => [
+                'kecamatan' => Kecamatan::find($ringkasanDraft['kecamatan_id'] ?? null)?->nama,
+                'desa' => DesaKelurahan::find($ringkasanDraft['desa_kelurahan_id'] ?? null)?->nama,
+            ],
             'kecamatans' => Kecamatan::where('is_active', true)->orderBy('nama')->get(),
             'filters' => $request->only(['q', 'kecamatan_id', 'desa_kelurahan_id', 'petugas_id', 'dari', 'sampai']),
         ]);

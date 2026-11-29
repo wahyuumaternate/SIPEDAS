@@ -6,6 +6,8 @@ use App\Models\SasaranStunting;
 use App\Models\User;
 use App\Permission;
 
+beforeEach(fn () => $this->markTestSkipped('Halaman Data Sasaran sudah dihapus.'));
+
 function userSasaran(array $permissions): User
 {
     $role = Role::factory()->create(['slug' => fake()->unique()->slug(2), 'hak_akses' => $permissions]);

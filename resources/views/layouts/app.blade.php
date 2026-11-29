@@ -126,6 +126,7 @@
             transform: scale(1.4);
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('assets/css/dialog.css') }}?v={{ filemtime(public_path('assets/css/dialog.css')) }}">
     @stack('styles')
 </head>
 
@@ -150,6 +151,7 @@
 
     <script src="{{ asset('assets/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset('assets/js/main.js') }}"></script>
+    <script src="{{ asset('assets/js/dialog.js') }}?v={{ filemtime(public_path('assets/js/dialog.js')) }}"></script>
 
     @if (session('draft_selesai'))
         <script>

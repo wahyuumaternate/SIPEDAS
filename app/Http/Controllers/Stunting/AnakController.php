@@ -7,6 +7,7 @@ use App\Http\Requests\Stunting\StoreAnakRequest;
 use App\Http\Requests\Stunting\UpdateAnakRequest;
 use App\Models\Anak;
 use App\Models\AuditLog;
+use App\Models\DesaKelurahan;
 use App\Models\DokumenAnak;
 use App\Models\DraftFormulir;
 use App\Models\Kecamatan;
@@ -64,11 +65,19 @@ class AnakController extends Controller
 
         $anaks = $query->latest('tanggal_input')->paginate(15)->withQueryString();
 
+        $draft = $request->user()->hasPermission('stunting.create')
+            ? DraftFormulir::query()->milik($request->user(), 'stunting.create')->first()
+            : null;
+        $ringkasanDraft = $draft?->ringkasanAnak();
+
         return view('stunting.index', [
             'anaks' => $anaks,
-            'draftTertunda' => $request->user()->hasPermission('stunting.create')
-                ? DraftFormulir::query()->milik($request->user(), 'stunting.create')->first()
-                : null,
+            'draftTertunda' => $draft,
+            'ringkasanDraft' => $ringkasanDraft,
+            'wilayahDraft' => [
+                'kecamatan' => Kecamatan::find($ringkasanDraft['kecamatan_id'] ?? null)?->nama,
+                'desa' => DesaKelurahan::find($ringkasanDraft['desa_kelurahan_id'] ?? null)?->nama,
+            ],
             'kecamatans' => Kecamatan::where('is_active', true)->orderBy('nama')->get(),
             'filters' => $request->only(['q', 'kecamatan_id', 'desa_kelurahan_id', 'jenis_kelamin', 'status_pemantauan', 'dari', 'sampai']),
         ]);

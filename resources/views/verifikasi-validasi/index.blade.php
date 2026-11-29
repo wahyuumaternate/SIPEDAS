@@ -63,7 +63,7 @@
                 @csrf
                 <input type="hidden" name="tipe" value="kemiskinan">
                 <div class="px-3 pt-3">
-                    <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Setujui semua data yang dipilih?')"><i class="bi bi-check2-all"></i> Setujui yang dipilih</button>
+                    <button type="submit" class="btn btn-success btn-sm" data-konfirmasi="{jumlah} data yang dipilih akan disetujui." data-konfirmasi-tipe="sukses" data-konfirmasi-tombol="Ya, setujui" data-konfirmasi-judul="Setujui data terpilih?" data-konfirmasi-pilihan="ids[]"><i class="bi bi-check2-all"></i> Setujui yang dipilih</button>
                 </div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
@@ -116,7 +116,7 @@
                 @csrf
                 <input type="hidden" name="tipe" value="stunting">
                 <div class="px-3 pt-3">
-                    <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Setujui semua data yang dipilih?')"><i class="bi bi-check2-all"></i> Setujui yang dipilih</button>
+                    <button type="submit" class="btn btn-success btn-sm" data-konfirmasi="{jumlah} data yang dipilih akan disetujui." data-konfirmasi-tipe="sukses" data-konfirmasi-tombol="Ya, setujui" data-konfirmasi-judul="Setujui data terpilih?" data-konfirmasi-pilihan="ids[]"><i class="bi bi-check2-all"></i> Setujui yang dipilih</button>
                 </div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0">

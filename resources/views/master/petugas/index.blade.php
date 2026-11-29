@@ -99,7 +99,10 @@
                                     <i class="bi bi-key"></i>
                                 </button>
                                 <form method="POST" action="{{ route('master.petugas.toggle-status', $item) }}" class="d-inline"
-                                    onsubmit="return confirm('{{ $item->status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' }} petugas ini?');">
+                                    data-konfirmasi="{{ $item->status === 'aktif' ? 'Petugas '.$item->nama.' tidak akan bisa masuk sampai diaktifkan lagi.' : 'Petugas '.$item->nama.' akan bisa masuk kembali.' }}"
+                                    data-konfirmasi-judul="{{ $item->status === 'aktif' ? 'Nonaktifkan petugas?' : 'Aktifkan petugas?' }}"
+                                    data-konfirmasi-tombol="{{ $item->status === 'aktif' ? 'Ya, nonaktifkan' : 'Ya, aktifkan' }}"
+                                    data-konfirmasi-tipe="{{ $item->status === 'aktif' ? 'peringatan' : 'sukses' }}">
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit" class="btn btn-outline-{{ $item->status === 'aktif' ? 'danger' : 'success' }} btn-sm">

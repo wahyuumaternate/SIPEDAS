@@ -571,7 +571,7 @@
 @endpush
 
 @push('scripts')
-    <script src="{{ asset('assets/js/draft-formulir.js') }}"></script>
+    <script src="{{ asset('assets/js/draft-formulir.js') }}?v={{ filemtime(public_path('assets/js/draft-formulir.js')) }}"></script>
     <script src="{{ asset('assets/js/kelengkapan-form.js') }}"></script>
     <script>
         (function() {
@@ -868,6 +868,7 @@
                 abaikan: /^dokumen\[/,
                 adaInputLama: @json($errors->any() || session()->hasOldInput()),
                 diperbaruiPada: @json($keluarga?->updated_at?->toIso8601String()),
+                langsungPulihkan: @json(request()->boolean('lanjutkan')),
                 repeaters: {
                     anggota: {
                         container: anggotaContainer,

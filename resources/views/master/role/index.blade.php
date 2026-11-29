@@ -53,7 +53,7 @@
                                 </a>
                                 @if ($role->slug !== 'super-admin')
                                     <form method="POST" action="{{ route('master.role.destroy', $role) }}"
-                                        class="d-inline" onsubmit="return confirm('Hapus role ini?');">
+                                        class="d-inline" data-konfirmasi="Role ini akan dihapus. Tindakan ini tidak dapat dibatalkan dari aplikasi." data-konfirmasi-tipe="bahaya" data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-judul="Hapus role?">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>

@@ -21,7 +21,6 @@ use App\Http\Controllers\Stunting\AnakController;
 use App\Http\Controllers\Stunting\CariKeluargaController;
 use App\Http\Controllers\Stunting\DokumenAnakController;
 use App\Http\Controllers\Stunting\PengukuranController;
-use App\Http\Controllers\Stunting\SasaranStuntingController;
 use App\Http\Controllers\Stunting\VerifikasiStuntingController;
 use App\Http\Controllers\VerifikasiValidasiController;
 use App\Models\DraftFormulir;
@@ -103,7 +102,6 @@ Route::middleware(['auth', 'verified'])->prefix('stunting')->name('stunting.')->
     Route::middleware('permission:stunting.view')->group(function () {
         Route::get('/data', [AnakController::class, 'index'])->name('index');
         Route::get('/anak/{anak}', [AnakController::class, 'show'])->name('show');
-        Route::get('/sasaran', [SasaranStuntingController::class, 'index'])->name('sasaran.index');
     });
 
     Route::middleware('permission:stunting.create')->group(function () {
@@ -114,7 +112,6 @@ Route::middleware(['auth', 'verified'])->prefix('stunting')->name('stunting.')->
     Route::middleware('permission:stunting.edit')->group(function () {
         Route::get('/anak/{anak}/edit', [AnakController::class, 'edit'])->name('edit');
         Route::put('/anak/{anak}', [AnakController::class, 'update'])->name('update');
-        Route::put('/sasaran', [SasaranStuntingController::class, 'update'])->name('sasaran.update');
         Route::post('/anak/{anak}/dokumen', [DokumenAnakController::class, 'store'])->name('dokumen.store');
         Route::delete('/anak/{anak}/dokumen/{dokumen}', [DokumenAnakController::class, 'destroy'])->name('dokumen.destroy');
         Route::post('/anak/{anak}/pengukuran', [PengukuranController::class, 'store'])->name('pengukuran.store');

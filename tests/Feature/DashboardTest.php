@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Anak;
+use App\Models\DraftFormulir;
 use App\Models\Kecamatan;
 use App\Models\Keluarga;
 use App\Models\KepesertaanProgram;
@@ -132,4 +133,24 @@ it('memetakan z-score BB/TB ke lima status gizi', function () {
 
     expect(array_map($who->statusGizi(...), [-3.5, -2.5, 0, 1.5, 2.5]))
         ->toBe(['gizi_buruk', 'gizi_kurang', 'gizi_baik', 'risiko_gizi_lebih', 'gizi_lebih']);
+});
+
+it('menautkan draft di perlu tindakan langsung ke formulir yang dipulihkan', function () {
+    $user = User::factory()->create();
+    $keluarga = Keluarga::factory()->create();
+    DraftFormulir::factory()->create(['user_id' => $user->id, 'kunci' => 'stunting.create']);
+    DraftFormulir::factory()->create(['user_id' => $user->id, 'kunci' => "kemiskinan.edit.{$keluarga->id}"]);
+    DraftFormulir::factory()->create(['user_id' => $user->id, 'kunci' => 'kemiskinan.edit.999999']);
+
+    $response = $this->actingAs($user)->get(route('dashboard'))->assertOk()
+        ->assertSee(route('stunting.create', ['lanjutkan' => 1]), false)
+        ->assertSee(route('kemiskinan.edit', [$keluarga, 'lanjutkan' => 1]));
+
+    expect($response->viewData('perluTindakan')['draft'])->toHaveCount(2);
+});
+
+it('menampilkan keadaan beres bila tidak ada yang perlu ditindak', function () {
+    $this->actingAs(User::factory()->create())->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Semua sudah beres');
 });

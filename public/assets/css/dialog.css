@@ -1,0 +1,27 @@
+/* Dialog konfirmasi aplikasi. */
+.dialog-app { --dialog-aksen: var(--admin-warning); width: min(420px, calc(100vw - 32px)); margin: auto; padding: 0; border: 1px solid var(--admin-border); border-radius: 18px; background: var(--admin-surface); color: var(--admin-text); box-shadow: var(--admin-shadow-lg); overflow: hidden; }
+.dialog-bahaya { --dialog-aksen: var(--admin-danger); }
+.dialog-sukses { --dialog-aksen: var(--admin-success); }
+.dialog-info { --dialog-aksen: var(--admin-primary); }
+.dialog-app::backdrop { background: rgba(15, 23, 42, .55); backdrop-filter: blur(4px); }
+.dialog-isi { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.75rem 1.5rem 1.25rem; border-top: 4px solid var(--dialog-aksen); }
+.dialog-ikon { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 1rem; border-radius: 50%; font-size: 1.75rem; color: var(--dialog-aksen); background: color-mix(in srgb, var(--dialog-aksen) 14%, transparent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--dialog-aksen) 6%, transparent); }
+.dialog-judul { font-size: 1.15rem; font-weight: 700; margin: 0 0 .4rem; }
+.dialog-pesan { font-size: .92rem; color: var(--admin-muted); margin: 0 0 1.4rem; overflow-wrap: anywhere; }
+.dialog-aksi { display: flex; gap: .6rem; width: 100%; }
+.dialog-tombol { flex: 1; min-height: 44px; padding: .5rem 1rem; border-radius: 10px; font-weight: 600; font-size: .9rem; cursor: pointer; transition: filter .15s ease, transform .15s ease; }
+.dialog-tombol:hover { filter: brightness(.95); }
+.dialog-tombol:active { transform: scale(.98); }
+.dialog-tombol:focus-visible { outline: 3px solid color-mix(in srgb, var(--dialog-aksen) 55%, transparent); outline-offset: 2px; }
+.dialog-batal { border: 1px solid var(--admin-border); background: transparent; color: var(--admin-text); }
+.dialog-lanjut { border: 1px solid var(--dialog-aksen); background: var(--dialog-aksen); color: #fff; }
+html[data-theme="dark"] .dialog-lanjut { color: #0f172a; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .dialog-app[open] { animation: dialog-muncul .22s cubic-bezier(.2, .9, .3, 1.25); }
+    .dialog-app[open]::backdrop { animation: dialog-redup .2s ease; }
+    .dialog-app[open] .dialog-ikon { animation: dialog-ikon .45s .08s ease both; }
+}
+@keyframes dialog-muncul { from { opacity: 0; transform: translateY(12px) scale(.94); } }
+@keyframes dialog-redup { from { opacity: 0; } }
+@keyframes dialog-ikon { 0% { transform: scale(.6); } 60% { transform: scale(1.1); } 100% { transform: scale(1); } }

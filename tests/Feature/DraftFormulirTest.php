@@ -111,11 +111,11 @@ it('mengingatkan draft yang belum disimpan pada daftar data', function () {
     $this->actingAs($user)
         ->get(route('stunting.index'))
         ->assertOk()
-        ->assertSee('Anda memiliki draft pendataan yang belum disimpan');
+        ->assertSee('Lanjutkan Pengisian');
 
     $this->actingAs($user)
         ->get(route('kemiskinan.index'))
-        ->assertDontSee('Anda memiliki draft pendataan yang belum disimpan');
+        ->assertDontSee('Lanjutkan Pengisian');
 });
 
 it('memasang skrip draft otomatis pada formulir pendataan', function (string $rute, string $kunci) {
@@ -127,3 +127,61 @@ it('memasang skrip draft otomatis pada formulir pendataan', function (string $ru
         ->assertSee('assets/js/draft-formulir.js', false)
         ->assertSee('kunci: "'.$kunci.'"', false);
 })->with([['kemiskinan.create', 'kemiskinan.create'], ['stunting.create', 'stunting.create']]);
+
+it('membuka formulir dari tombol lanjutkan pengisian dengan draft langsung dipulihkan', function (string $modul) {
+    $user = userDraft(["{$modul}.view", "{$modul}.create"]);
+    DraftFormulir::factory()->create(['user_id' => $user->id, 'kunci' => "{$modul}.create"]);
+
+    $this->actingAs($user)->get(route("{$modul}.index"))
+        ->assertSee(route("{$modul}.create", ['lanjutkan' => 1]), false);
+
+    $this->actingAs($user)->get(route("{$modul}.create", ['lanjutkan' => 1]))
+        ->assertSee('langsungPulihkan: true', false);
+
+    $this->actingAs($user)->get(route("{$modul}.create"))
+        ->assertSee('langsungPulihkan: false', false);
+})->with(['kemiskinan', 'stunting']);
+
+it('menampilkan isi draft milik pengguna sebagai baris di daftar data keluarga', function () {
+    $user = userDraft([Permission::KemiskinanView->value, Permission::KemiskinanCreate->value]);
+    $desa = DesaKelurahan::factory()->create(['nama' => 'Desa Uji Draft']);
+    DraftFormulir::factory()->create(['user_id' => $user->id, 'isian' => [
+        ['nomor_kk', '8271010101240009'],
+        ['kecamatan_id', (string) $desa->kecamatan_id],
+        ['desa_kelurahan_id', (string) $desa->id],
+        ['anggota[1][nama_lengkap]', 'Siti Anggota'],
+        ['anggota[1][hubungan_keluarga]', 'istri'],
+        ['anggota[2][nama_lengkap]', 'Ahmad Kepala'],
+        ['anggota[2][hubungan_keluarga]', 'kepala_keluarga'],
+    ]]);
+    DraftFormulir::factory()->create(['isian' => [['nomor_kk', '8271019999999999']]]);
+
+    $this->actingAs($user)->get(route('kemiskinan.index'))
+        ->assertOk()
+        ->assertSeeInOrder(['Ahmad Kepala', '8271010101240009', 'Desa Uji Draft', '2 orang', 'Draft'])
+        ->assertDontSee('8271019999999999')
+        ->assertDontSee('Belum ada data pendataan.');
+});
+
+it('menampilkan isi draft milik pengguna sebagai baris di daftar data anak', function () {
+    $user = userDraft([Permission::StuntingView->value, Permission::StuntingCreate->value]);
+    $desa = DesaKelurahan::factory()->create(['nama' => 'Desa Uji Draft']);
+    DraftFormulir::factory()->create(['user_id' => $user->id, 'kunci' => 'stunting.create', 'isian' => [
+        ['nama_anak', 'Anak Draft'],
+        ['tanggal_lahir', now()->subMonths(14)->format('Y-m-d')],
+        ['kecamatan_id', (string) $desa->kecamatan_id],
+        ['desa_kelurahan_id', (string) $desa->id],
+    ]]);
+
+    $this->actingAs($user)->get(route('stunting.index'))
+        ->assertOk()
+        ->assertSeeInOrder(['Anak Draft', '14 bln', 'Desa Uji Draft', 'Belum Diukur', 'Draft'])
+        ->assertDontSee('Belum ada data pendataan.');
+});
+
+it('tetap menampilkan daftar data anak bila isian draft belum lengkap atau tanggalnya tidak valid', function () {
+    $user = userDraft([Permission::StuntingView->value, Permission::StuntingCreate->value]);
+    DraftFormulir::factory()->create(['user_id' => $user->id, 'kunci' => 'stunting.create', 'isian' => [['tanggal_lahir', 'bukan-tanggal']]]);
+
+    $this->actingAs($user)->get(route('stunting.index'))->assertOk()->assertSee('Nama belum diisi');
+});
