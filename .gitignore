@@ -22,3 +22,10 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Batas wilayah (lisensi tidak mengizinkan penyebaran ulang)
+/public/assets/data/ternate-desa.geojson
+
+# Ekspor data berisi data pribadi warga
+*.xls
+*.xlsx

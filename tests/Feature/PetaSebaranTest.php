@@ -38,4 +38,4 @@ it('menampilkan halaman peta dan memiliki berkas batas wilayah yang valid', func
     expect($geo['type'])->toBe('FeatureCollection');
     expect(count($geo['features']))->toBeGreaterThan(50);
     expect($geo['features'][0]['properties'])->toHaveKeys(['kec', 'desa', 'key']);
-});
+})->skip(fn () => ! file_exists(public_path('assets/data/ternate-desa.geojson')), 'Berkas batas wilayah tidak disertakan di repositori (lisensi).');

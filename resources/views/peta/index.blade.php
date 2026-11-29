@@ -51,7 +51,13 @@
             }).addTo(peta);
 
             const [geo, nilai] = await Promise.all([
-                fetch(@json(asset('assets/data/ternate-desa.geojson'))).then((r) => r.json()),
+                fetch(@json(asset('assets/data/ternate-desa.geojson'))).then((r) => {
+                    if (!r.ok) {
+                        document.getElementById('petaSebaran').innerHTML = '<p class="p-3 mb-0">Berkas batas wilayah belum tersedia. Salin GeoJSON ke <code>public/assets/data/ternate-desa.geojson</code>.</p>';
+                        throw new Error('GeoJSON batas wilayah tidak ditemukan.');
+                    }
+                    return r.json();
+                }),
                 fetch(@json(route('peta.data')), { headers: { Accept: 'application/json' } }).then((r) => r.json()),
             ]);
 
