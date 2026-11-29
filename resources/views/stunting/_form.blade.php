@@ -21,53 +21,48 @@
         background-color: rgba(25, 135, 84, 0.08);
         border-color: rgba(25, 135, 84, 0.5);
     }
-
-    .form-tabs .nav-link {
-        border: 0;
-        border-bottom: 2px solid transparent;
-        color: #64748b;
-        font-weight: 600;
-        font-size: 0.85rem;
-    }
-
-    .form-tabs .nav-link.active {
-        color: var(--bs-primary, #4b7bec);
-        border-bottom-color: var(--bs-primary, #4b7bec);
-        background: transparent;
-    }
 </style>
 
 <form method="POST" action="{{ $isEdit ? route('stunting.update', $anak) : route('stunting.store') }}"
-    enctype="multipart/form-data" id="form-stunting">
+    enctype="multipart/form-data" id="form-stunting" class="form-bertahap">
     @csrf
     @if ($isEdit)
         @method('PUT')
     @endif
 
-    <ul class="nav form-tabs mb-3" id="formTab" role="tablist">
-        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-identitas"
-                type="button">1. Identitas Anak</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-ortu"
-                type="button">2. Orang Tua</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-hamil"
-                type="button">3. Riwayat Kehamilan</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-lahir"
-                type="button">4. Riwayat Kelahiran</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-ukur"
-                type="button">5. Pengukuran</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sehat"
-                type="button">6. Kesehatan</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-asi"
-                type="button">7. ASI &amp; MPASI</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sanitasi"
-                type="button">8. Sanitasi</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dokumen"
-                type="button">9. Dokumentasi</button></li>
-    </ul>
+    @php
+        $langkahForm = [
+            'identitas' => ['Identitas Anak', 'bi-person-vcard', 'Data diri anak, kartu keluarga, dan wilayah domisili.'],
+            'ortu' => ['Orang Tua', 'bi-people', 'Data ayah dan ibu kandung anak.'],
+            'hamil' => ['Riwayat Kehamilan', 'bi-person-standing-dress', 'Kondisi dan pemeriksaan ibu selama hamil.'],
+            'lahir' => ['Riwayat Kelahiran', 'bi-hospital', 'Proses persalinan serta kondisi bayi saat lahir.'],
+            'ukur' => ['Pengukuran', 'bi-rulers', 'Pengukuran antropometri awal anak (opsional).'],
+            'sehat' => ['Kesehatan', 'bi-heart-pulse', 'Imunisasi, riwayat penyakit, dan layanan kesehatan yang diterima.'],
+            'asi' => ['ASI & MPASI', 'bi-cup-hot', 'Pemberian ASI dan pola makan pendamping ASI.'],
+            'sanitasi' => ['Sanitasi', 'bi-droplet', 'Air bersih, jamban, dan kondisi lingkungan rumah.'],
+            'dokumen' => ['Dokumentasi', 'bi-camera', 'Foto anak, foto pengukuran, atau dokumen pendukung.'],
+        ];
+        $nomorLangkah = array_flip(array_keys($langkahForm));
+    @endphp
+
+    <div class="panel form-stepper">
+        <ul class="nav form-tabs" id="formTab" role="tablist">
+            @foreach ($langkahForm as $kunci => [$label])
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @if ($loop->first) active @endif" data-bs-toggle="tab"
+                        data-bs-target="#tab-{{ $kunci }}" type="button" role="tab">
+                        <span class="step-num">{{ $loop->iteration }}</span>
+                        <span>{{ $label }}</span>
+                    </button>
+                </li>
+            @endforeach
+        </ul>
+    </div>
 
     <div class="tab-content">
         {{-- ========== 1. IDENTITAS ANAK (PRD Bagian 17) ========== --}}
         <div class="tab-pane fade show active panel" id="tab-identitas">
+            @include('partials.form-pane-header', ['kunci' => 'identitas'])
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">NIK Anak</label>
@@ -92,7 +87,7 @@
                         Jika Nomor KK sudah terdata di modul kemiskinan, data orang tua terisi otomatis.
                     </div>
                     <div id="pilihAnakKk" class="mt-2 d-none">
-                        <label class="form-label small mb-1" for="pilihAnakKkSelect">Pilih anak dari Kartu Keluarga</label>
+                        <label class="form-label mb-1" for="pilihAnakKkSelect">Pilih anak dari Kartu Keluarga</label>
                         <select id="pilihAnakKkSelect" class="form-select form-select-sm"></select>
                     </div>
                 </div>
@@ -195,36 +190,37 @@
 
         {{-- ========== 2. DATA ORANG TUA (PRD Bagian 18) ========== --}}
         <div class="tab-pane fade panel" id="tab-ortu">
+            @include('partials.form-pane-header', ['kunci' => 'ortu'])
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
-                    <label class="form-label small">Nomor HP Orang Tua</label>
+                    <label class="form-label">Nomor HP Orang Tua</label>
                     <input type="text" inputmode="tel" name="nomor_hp_orang_tua" class="form-control @error('nomor_hp_orang_tua') is-invalid @enderror"
                         value="{{ old('nomor_hp_orang_tua', $anak?->nomor_hp_orang_tua) }}">
                     @error('nomor_hp_orang_tua') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
             </div>
 
-            <h2 class="h6">Ayah</h2>
+            <h3 class="form-section-title"><i class="bi bi-person" aria-hidden="true"></i> Ayah</h3>
             <div class="row g-3 mb-3">
                 <div class="col-md-3">
-                    <label class="form-label small">NIK Ayah</label>
+                    <label class="form-label">NIK Ayah</label>
                     <input type="text" maxlength="16" name="orang_tua[nik_ayah]" class="form-control"
                         value="{{ $orangTua['nik_ayah'] ?? '' }}">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Nama Ayah <span class="text-danger">*</span></label>
+                    <label class="form-label">Nama Ayah <span class="text-danger">*</span></label>
                     <input type="text" name="orang_tua[nama_ayah_lengkap]"
                         class="form-control @error('orang_tua.nama_ayah_lengkap') is-invalid @enderror"
                         value="{{ $orangTua['nama_ayah_lengkap'] ?? '' }}" required>
                     @error('orang_tua.nama_ayah_lengkap') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Tanggal Lahir Ayah</label>
+                    <label class="form-label">Tanggal Lahir Ayah</label>
                     <input type="date" name="orang_tua[tanggal_lahir_ayah]" class="form-control"
                         value="{{ $orangTua['tanggal_lahir_ayah'] ?? '' }}">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Pendidikan Ayah</label>
+                    <label class="form-label">Pendidikan Ayah</label>
                     <select name="orang_tua[pendidikan_ayah]" class="form-select">
                         <option value="">Pilih</option>
                         @foreach ($refPendidikan as $kode => $label)
@@ -233,38 +229,38 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Pekerjaan Ayah</label>
+                    <label class="form-label">Pekerjaan Ayah</label>
                     <input type="text" name="orang_tua[pekerjaan_ayah]" class="form-control"
                         value="{{ $orangTua['pekerjaan_ayah'] ?? '' }}">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Penghasilan Ayah (Rp)</label>
-                    <input type="number" min="0" step="0.01" name="orang_tua[penghasilan_ayah]" class="form-control"
-                        value="{{ $orangTua['penghasilan_ayah'] ?? '' }}">
+                    <label class="form-label">Penghasilan Ayah</label>
+                    <div class="input-group"><span class="input-group-text">Rp</span><input type="number" min="0" step="0.01" name="orang_tua[penghasilan_ayah]" class="form-control"
+                        value="{{ $orangTua['penghasilan_ayah'] ?? '' }}"></div>
                 </div>
             </div>
 
-            <h2 class="h6">Ibu</h2>
+            <h3 class="form-section-title"><i class="bi bi-person-heart" aria-hidden="true"></i> Ibu</h3>
             <div class="row g-3">
                 <div class="col-md-3">
-                    <label class="form-label small">NIK Ibu</label>
+                    <label class="form-label">NIK Ibu</label>
                     <input type="text" maxlength="16" name="orang_tua[nik_ibu]" class="form-control"
                         value="{{ $orangTua['nik_ibu'] ?? '' }}">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Nama Ibu <span class="text-danger">*</span></label>
+                    <label class="form-label">Nama Ibu <span class="text-danger">*</span></label>
                     <input type="text" name="orang_tua[nama_ibu_lengkap]"
                         class="form-control @error('orang_tua.nama_ibu_lengkap') is-invalid @enderror"
                         value="{{ $orangTua['nama_ibu_lengkap'] ?? '' }}" required>
                     @error('orang_tua.nama_ibu_lengkap') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Tanggal Lahir Ibu</label>
+                    <label class="form-label">Tanggal Lahir Ibu</label>
                     <input type="date" name="orang_tua[tanggal_lahir_ibu]" class="form-control"
                         value="{{ $orangTua['tanggal_lahir_ibu'] ?? '' }}">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Pendidikan Ibu</label>
+                    <label class="form-label">Pendidikan Ibu</label>
                     <select name="orang_tua[pendidikan_ibu]" class="form-select">
                         <option value="">Pilih</option>
                         @foreach ($refPendidikan as $kode => $label)
@@ -273,90 +269,101 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Pekerjaan Ibu</label>
+                    <label class="form-label">Pekerjaan Ibu</label>
                     <input type="text" name="orang_tua[pekerjaan_ibu]" class="form-control"
                         value="{{ $orangTua['pekerjaan_ibu'] ?? '' }}">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Penghasilan Ibu (Rp)</label>
-                    <input type="number" min="0" step="0.01" name="orang_tua[penghasilan_ibu]" class="form-control"
-                        value="{{ $orangTua['penghasilan_ibu'] ?? '' }}">
+                    <label class="form-label">Penghasilan Ibu</label>
+                    <div class="input-group"><span class="input-group-text">Rp</span><input type="number" min="0" step="0.01" name="orang_tua[penghasilan_ibu]" class="form-control"
+                        value="{{ $orangTua['penghasilan_ibu'] ?? '' }}"></div>
                 </div>
             </div>
         </div>
 
         {{-- ========== 3. RIWAYAT KEHAMILAN (PRD Bagian 19) ========== --}}
         <div class="tab-pane fade panel" id="tab-hamil">
+            @include('partials.form-pane-header', ['kunci' => 'hamil'])
             <div class="row g-3">
                 <div class="col-md-3">
-                    <label class="form-label small">Usia Ibu Saat Hamil</label>
+                    <label class="form-label">Usia Ibu Saat Hamil</label>
                     <input type="number" min="0" name="riwayat_kehamilan[usia_ibu_saat_hamil]" class="form-control"
                         value="{{ $riwayatKehamilan['usia_ibu_saat_hamil'] ?? '' }}">
                     <div class="form-text">Kosongkan bila tanggal lahir ibu sudah diisi; dihitung otomatis.</div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Kehamilan Ke-</label>
+                    <label class="form-label">Kehamilan Ke-</label>
                     <input type="number" min="1" name="riwayat_kehamilan[kehamilan_ke]" class="form-control"
                         value="{{ $riwayatKehamilan['kehamilan_ke'] ?? '' }}">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Jumlah Kehamilan</label>
+                    <label class="form-label">Jumlah Kehamilan</label>
                     <input type="number" min="1" name="riwayat_kehamilan[jumlah_kehamilan]" class="form-control"
                         value="{{ $riwayatKehamilan['jumlah_kehamilan'] ?? '' }}">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Jumlah Pemeriksaan Kehamilan</label>
+                    <label class="form-label">Jumlah Pemeriksaan Kehamilan</label>
                     <input type="number" min="0" name="riwayat_kehamilan[jumlah_pemeriksaan_kehamilan]"
                         class="form-control" value="{{ $riwayatKehamilan['jumlah_pemeriksaan_kehamilan'] ?? '' }}">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Tempat Pemeriksaan</label>
+                    <label class="form-label">Tempat Pemeriksaan</label>
                     <input type="text" name="riwayat_kehamilan[tempat_pemeriksaan]" class="form-control"
                         value="{{ $riwayatKehamilan['tempat_pemeriksaan'] ?? '' }}">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Kondisi Kehamilan</label>
+                    <label class="form-label">Kondisi Kehamilan</label>
                     <input type="text" name="riwayat_kehamilan[kondisi_kehamilan]" class="form-control"
                         value="{{ $riwayatKehamilan['kondisi_kehamilan'] ?? '' }}">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Jumlah Tablet Tambah Darah/MMS Dikonsumsi</label>
+                    <label class="form-label">Jumlah Tablet Tambah Darah/MMS Dikonsumsi</label>
                     <input type="number" min="0" max="1000" name="riwayat_kehamilan[jumlah_tablet_tambah_darah]" class="form-control"
                         value="{{ $riwayatKehamilan['jumlah_tablet_tambah_darah'] ?? '' }}">
                     <div class="form-text">Standar minimal 180 tablet. Isi 0 bila tidak pernah mengonsumsi.</div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">LILA (cm)</label>
-                    <input type="number" min="0" step="0.01" name="riwayat_kehamilan[lila]" class="form-control"
-                        value="{{ $riwayatKehamilan['lila'] ?? '' }}">
+                    <label class="form-label">LILA</label>
+                    <div class="input-group"><input type="number" min="0" step="0.01" name="riwayat_kehamilan[lila]" class="form-control"
+                        value="{{ $riwayatKehamilan['lila'] ?? '' }}"><span class="input-group-text">cm</span></div>
                 </div>
-                <div class="col-md-3 form-check pt-4 mt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kehamilan[risiko_kehamilan]"
-                        value="1" id="risiko_kehamilan" @checked($riwayatKehamilan['risiko_kehamilan'] ?? false)>
-                    <label class="form-check-label" for="risiko_kehamilan">Kehamilan Berisiko</label>
+                <div class="col-md-3 align-self-end">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kehamilan[risiko_kehamilan]"
+                            value="1" id="risiko_kehamilan" @checked($riwayatKehamilan['risiko_kehamilan'] ?? false)>
+                        <label class="form-check-label" for="risiko_kehamilan">Kehamilan Berisiko</label>
+                    </div>
                 </div>
-                <div class="col-md-3 form-check pt-4 mt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kehamilan[status_kek]" value="1"
-                        id="status_kek" @checked($riwayatKehamilan['status_kek'] ?? false)>
-                    <label class="form-check-label" for="status_kek">Status KEK <span class="text-muted small">(otomatis bila LILA &lt; 23,5 cm)</span></label>
+                <div class="col-md-3 align-self-end">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kehamilan[status_kek]" value="1"
+                            id="status_kek" @checked($riwayatKehamilan['status_kek'] ?? false)>
+                        <label class="form-check-label" for="status_kek">Status KEK <span class="text-muted small">(otomatis bila LILA &lt; 23,5 cm)</span></label>
+                    </div>
                 </div>
-                <div class="col-md-4 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kehamilan[pmt_kek]" value="1"
-                        id="pmt_kek" @checked($riwayatKehamilan['pmt_kek'] ?? false)>
-                    <label class="form-check-label" for="pmt_kek">Ibu KEK Mendapat PMT</label>
+                <div class="col-md-4">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kehamilan[pmt_kek]" value="1"
+                            id="pmt_kek" @checked($riwayatKehamilan['pmt_kek'] ?? false)>
+                        <label class="form-check-label" for="pmt_kek">Ibu KEK Mendapat PMT</label>
+                    </div>
                 </div>
-                <div class="col-md-4 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kehamilan[makanan_bergizi_seimbang]" value="1"
-                        id="makanan_bergizi_seimbang" @checked($riwayatKehamilan['makanan_bergizi_seimbang'] ?? false)>
-                    <label class="form-check-label" for="makanan_bergizi_seimbang">Mengonsumsi Makanan Bergizi Seimbang</label>
+                <div class="col-md-4">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kehamilan[makanan_bergizi_seimbang]" value="1"
+                            id="makanan_bergizi_seimbang" @checked($riwayatKehamilan['makanan_bergizi_seimbang'] ?? false)>
+                        <label class="form-check-label" for="makanan_bergizi_seimbang">Mengonsumsi Makanan Bergizi Seimbang</label>
+                    </div>
                 </div>
-                <div class="col-md-4 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kehamilan[kb_pascapersalinan]" value="1"
-                        id="kb_pascapersalinan" @checked($riwayatKehamilan['kb_pascapersalinan'] ?? false)>
-                    <label class="form-check-label" for="kb_pascapersalinan">Ber-KB Pascapersalinan (≤ 42 hari)</label>
+                <div class="col-md-4">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kehamilan[kb_pascapersalinan]" value="1"
+                            id="kb_pascapersalinan" @checked($riwayatKehamilan['kb_pascapersalinan'] ?? false)>
+                        <label class="form-check-label" for="kb_pascapersalinan">Ber-KB Pascapersalinan (≤ 42 hari)</label>
+                    </div>
                 </div>
                 <div class="col-12">
-                    <label class="form-label small">Komplikasi Kehamilan</label>
+                    <label class="form-label">Komplikasi Kehamilan</label>
                     <textarea name="riwayat_kehamilan[komplikasi_kehamilan]" class="form-control" rows="2">{{ $riwayatKehamilan['komplikasi_kehamilan'] ?? '' }}</textarea>
                 </div>
             </div>
@@ -364,6 +371,7 @@
 
         {{-- ========== 4. RIWAYAT KELAHIRAN (PRD Bagian 20) ========== --}}
         <div class="tab-pane fade panel" id="tab-lahir">
+            @include('partials.form-pane-header', ['kunci' => 'lahir'])
             <div class="row g-3">
                 <div class="col-md-4">
                     @php($tempatPersalinan = $riwayatKelahiran['tempat_lahir'] ?? '')
@@ -401,29 +409,35 @@
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Berat Badan Lahir (kg)</label>
-                    <input type="number" min="0" step="0.01" name="riwayat_kelahiran[berat_badan_lahir]"
-                        class="form-control" value="{{ $riwayatKelahiran['berat_badan_lahir'] ?? '' }}">
+                    <label class="form-label">Berat Badan Lahir</label>
+                    <div class="input-group"><input type="number" min="0" step="0.01" name="riwayat_kelahiran[berat_badan_lahir]"
+                        class="form-control" value="{{ $riwayatKelahiran['berat_badan_lahir'] ?? '' }}"><span class="input-group-text">kg</span></div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Panjang Badan Lahir (cm)</label>
-                    <input type="number" min="0" step="0.01" name="riwayat_kelahiran[panjang_badan_lahir]"
-                        class="form-control" value="{{ $riwayatKelahiran['panjang_badan_lahir'] ?? '' }}">
+                    <label class="form-label">Panjang Badan Lahir</label>
+                    <div class="input-group"><input type="number" min="0" step="0.01" name="riwayat_kelahiran[panjang_badan_lahir]"
+                        class="form-control" value="{{ $riwayatKelahiran['panjang_badan_lahir'] ?? '' }}"><span class="input-group-text">cm</span></div>
                 </div>
-                <div class="col-md-3 form-check pt-4 mt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kelahiran[status_prematur]"
-                        value="1" id="status_prematur" @checked($riwayatKelahiran['status_prematur'] ?? false)>
-                    <label class="form-check-label" for="status_prematur">Prematur</label>
+                <div class="col-md-3 align-self-end">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kelahiran[status_prematur]"
+                            value="1" id="status_prematur" @checked($riwayatKelahiran['status_prematur'] ?? false)>
+                        <label class="form-check-label" for="status_prematur">Prematur</label>
+                    </div>
                 </div>
-                <div class="col-md-3 form-check pt-4 mt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kelahiran[status_bblr]" value="1"
-                        id="status_bblr" @checked($riwayatKelahiran['status_bblr'] ?? false)>
-                    <label class="form-check-label" for="status_bblr">BBLR</label>
+                <div class="col-md-3 align-self-end">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kelahiran[status_bblr]" value="1"
+                            id="status_bblr" @checked($riwayatKelahiran['status_bblr'] ?? false)>
+                        <label class="form-check-label" for="status_bblr">BBLR</label>
+                    </div>
                 </div>
-                <div class="col-md-3 form-check pt-4 mt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kelahiran[imd]" value="1"
-                        id="imd_lahir" @checked($riwayatKelahiran['imd'] ?? false)>
-                    <label class="form-check-label" for="imd_lahir">IMD (Inisiasi Menyusu Dini)</label>
+                <div class="col-md-3 align-self-end">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kelahiran[imd]" value="1"
+                            id="imd_lahir" @checked($riwayatKelahiran['imd'] ?? false)>
+                        <label class="form-check-label" for="imd_lahir">IMD (Inisiasi Menyusu Dini)</label>
+                    </div>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Kondisi Bayi Saat Lahir</label>
@@ -435,34 +449,38 @@
 
         {{-- ========== 5. PENGUKURAN AWAL (PRD Bagian 21) ========== --}}
         <div class="tab-pane fade panel" id="tab-ukur">
-            <p class="text-muted small">Opsional saat pendataan awal. Pengukuran berikutnya dapat ditambahkan dari halaman detail anak tanpa menimpa data lama.</p>
+            @include('partials.form-pane-header', ['kunci' => 'ukur'])
+            <div class="form-hint mb-3">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span><strong>Opsional</strong> saat pendataan awal. Pengukuran berikutnya dapat ditambahkan dari halaman detail anak tanpa menimpa data lama.</span>
+            </div>
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label small">Tanggal Pengukuran</label>
+                    <label class="form-label">Tanggal Pengukuran</label>
                     <input type="date" name="pengukuran[tanggal_pengukuran]" class="form-control">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Berat Badan (kg)</label>
-                    <input type="number" min="0" step="0.01" name="pengukuran[berat_badan]" class="form-control">
+                    <label class="form-label">Berat Badan</label>
+                    <div class="input-group"><input type="number" min="0" step="0.01" name="pengukuran[berat_badan]" class="form-control"><span class="input-group-text">kg</span></div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Panjang/Tinggi Badan (cm)</label>
-                    <input type="number" min="0" step="0.01" name="pengukuran[panjang_tinggi_badan]" class="form-control">
+                    <label class="form-label">Panjang/Tinggi Badan</label>
+                    <div class="input-group"><input type="number" min="0" step="0.01" name="pengukuran[panjang_tinggi_badan]" class="form-control"><span class="input-group-text">cm</span></div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Lingkar Kepala (cm)</label>
-                    <input type="number" min="0" step="0.01" name="pengukuran[lingkar_kepala]" class="form-control">
+                    <label class="form-label">Lingkar Kepala</label>
+                    <div class="input-group"><input type="number" min="0" step="0.01" name="pengukuran[lingkar_kepala]" class="form-control"><span class="input-group-text">cm</span></div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Lingkar Lengan Atas (cm)</label>
-                    <input type="number" min="0" step="0.01" name="pengukuran[lingkar_lengan_atas]" class="form-control">
+                    <label class="form-label">Lingkar Lengan Atas</label>
+                    <div class="input-group"><input type="number" min="0" step="0.01" name="pengukuran[lingkar_lengan_atas]" class="form-control"><span class="input-group-text">cm</span></div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Tempat Pengukuran</label>
+                    <label class="form-label">Tempat Pengukuran</label>
                     <input type="text" name="pengukuran[tempat_pengukuran]" class="form-control">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Cara Ukur</label>
+                    <label class="form-label">Cara Ukur</label>
                     <select name="pengukuran[cara_ukur]" class="form-select">
                         <option value="">Pilih</option>
                         <option value="terlentang">Terlentang (panjang badan)</option>
@@ -470,10 +488,7 @@
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <p class="form-text small mb-0"><i class="bi bi-calculator"></i> Kategori stunting (TB/U) dan status gizi (BB/TB) dihitung otomatis dari umur, jenis kelamin, berat, dan tinggi badan (standar WHO), beserta Z-Score BB/U dan kenaikan berat badan. Isi "Cara Ukur" agar koreksi WHO diterapkan bila tidak sesuai umur.</p>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label small">Status Berat Badan (BB/U)</label>
+                    <label class="form-label">Status Berat Badan (BB/U)</label>
                     <select name="pengukuran[status_bb_u]" class="form-select">
                         <option value="">Pilih</option>
                         @foreach ($refStatusBbU as $kode => $label)
@@ -481,14 +496,21 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="col-12">
+                    <div class="form-hint">
+                        <i class="bi bi-calculator" aria-hidden="true"></i>
+                        <span>Kategori stunting (TB/U) dan status gizi (BB/TB) dihitung otomatis dari umur, jenis kelamin, berat, dan tinggi badan (standar WHO), beserta Z-Score BB/U dan kenaikan berat badan. Isi "Cara Ukur" agar koreksi WHO diterapkan bila tidak sesuai umur.</span>
+                    </div>
+                </div>
             </div>
         </div>
 
         {{-- ========== 6. RIWAYAT KESEHATAN ANAK (PRD Bagian 22) ========== --}}
         <div class="tab-pane fade panel" id="tab-sehat">
+            @include('partials.form-pane-header', ['kunci' => 'sehat'])
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label small">Status Imunisasi</label>
+                    <label class="form-label">Status Imunisasi</label>
                     <select name="riwayat_kesehatan[status_imunisasi]" class="form-select">
                         <option value="">Pilih</option>
                         <option value="lengkap" @selected(($riwayatKesehatan['status_imunisasi'] ?? null) === 'lengkap')>Lengkap</option>
@@ -497,59 +519,71 @@
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Imunisasi Terakhir</label>
+                    <label class="form-label">Imunisasi Terakhir</label>
                     <input type="text" name="riwayat_kesehatan[imunisasi_terakhir]" class="form-control"
                         value="{{ $riwayatKesehatan['imunisasi_terakhir'] ?? '' }}">
                 </div>
                 <div class="col-12">
-                    <label class="form-label small">Riwayat Penyakit</label>
+                    <label class="form-label">Riwayat Penyakit</label>
                     <input type="text" name="riwayat_kesehatan[riwayat_penyakit]" class="form-control"
                         value="{{ $riwayatKesehatan['riwayat_penyakit'] ?? '' }}">
                 </div>
-                <div class="col-md-3 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[riwayat_diare]" value="1"
-                        id="riwayat_diare" @checked($riwayatKesehatan['riwayat_diare'] ?? false)>
-                    <label class="form-check-label" for="riwayat_diare">Riwayat Diare</label>
+                <div class="col-md-3">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[riwayat_diare]" value="1"
+                            id="riwayat_diare" @checked($riwayatKesehatan['riwayat_diare'] ?? false)>
+                        <label class="form-check-label" for="riwayat_diare">Riwayat Diare</label>
+                    </div>
                 </div>
-                <div class="col-md-3 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[riwayat_ispa]" value="1"
-                        id="riwayat_ispa" @checked($riwayatKesehatan['riwayat_ispa'] ?? false)>
-                    <label class="form-check-label" for="riwayat_ispa">Riwayat ISPA</label>
+                <div class="col-md-3">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[riwayat_ispa]" value="1"
+                            id="riwayat_ispa" @checked($riwayatKesehatan['riwayat_ispa'] ?? false)>
+                        <label class="form-check-label" for="riwayat_ispa">Riwayat ISPA</label>
+                    </div>
                 </div>
-                <div class="col-md-3 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[riwayat_rawat_inap]"
-                        value="1" id="riwayat_rawat_inap" @checked($riwayatKesehatan['riwayat_rawat_inap'] ?? false)>
-                    <label class="form-check-label" for="riwayat_rawat_inap">Pernah Rawat Inap</label>
+                <div class="col-md-3">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[riwayat_rawat_inap]"
+                            value="1" id="riwayat_rawat_inap" @checked($riwayatKesehatan['riwayat_rawat_inap'] ?? false)>
+                        <label class="form-check-label" for="riwayat_rawat_inap">Pernah Rawat Inap</label>
+                    </div>
                 </div>
-                <div class="col-md-3 form-check pt-2">
-                    <input type="checkbox" class="form-check-input"
-                        name="riwayat_kesehatan[akses_pelayanan_kesehatan]" value="1" id="akses_yankes"
-                        @checked($riwayatKesehatan['akses_pelayanan_kesehatan'] ?? false)>
-                    <label class="form-check-label" for="akses_yankes">Akses Pelayanan Kesehatan</label>
-                </div>
-                <div class="col-md-6 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[penyakit_kronis]"
-                        value="1" id="penyakit_kronis" @checked($riwayatKesehatan['penyakit_kronis'] ?? false)>
-                    <label class="form-check-label" for="penyakit_kronis">Memiliki Penyakit Kronis</label>
+                <div class="col-md-3">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input"
+                            name="riwayat_kesehatan[akses_pelayanan_kesehatan]" value="1" id="akses_yankes"
+                            @checked($riwayatKesehatan['akses_pelayanan_kesehatan'] ?? false)>
+                        <label class="form-check-label" for="akses_yankes">Akses Pelayanan Kesehatan</label>
+                    </div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label small">Jenis Penyakit Kronis</label>
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[penyakit_kronis]"
+                            value="1" id="penyakit_kronis" @checked($riwayatKesehatan['penyakit_kronis'] ?? false)>
+                        <label class="form-check-label" for="penyakit_kronis">Memiliki Penyakit Kronis</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Jenis Penyakit Kronis</label>
                     <input type="text" name="riwayat_kesehatan[jenis_penyakit_kronis]" class="form-control"
                         value="{{ $riwayatKesehatan['jenis_penyakit_kronis'] ?? '' }}">
                 </div>
-                <div class="col-md-6 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[penyakit_bawaan]"
-                        value="1" id="penyakit_bawaan" @checked($riwayatKesehatan['penyakit_bawaan'] ?? false)>
-                    <label class="form-check-label" for="penyakit_bawaan">Memiliki Penyakit Bawaan</label>
+                <div class="col-md-6">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[penyakit_bawaan]"
+                            value="1" id="penyakit_bawaan" @checked($riwayatKesehatan['penyakit_bawaan'] ?? false)>
+                        <label class="form-check-label" for="penyakit_bawaan">Memiliki Penyakit Bawaan</label>
+                    </div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label small">Jenis Penyakit Bawaan</label>
+                    <label class="form-label">Jenis Penyakit Bawaan</label>
                     <input type="text" name="riwayat_kesehatan[jenis_penyakit_bawaan]" class="form-control"
                         value="{{ $riwayatKesehatan['jenis_penyakit_bawaan'] ?? '' }}">
                 </div>
             </div>
 
-            <h2 class="h6 mt-4">Layanan yang Diterima</h2>
+            <h3 class="form-section-title mt-4"><i class="bi bi-clipboard2-pulse" aria-hidden="true"></i> Layanan yang Diterima</h3>
             <div class="row g-3">
                 @foreach ([
                     'tata_laksana_gizi_buruk' => 'Mendapat Tata Laksana Gizi Buruk',
@@ -562,19 +596,21 @@
                     'ikut_kelas_ibu_balita' => 'Ibu Mengikuti Kelas Ibu Balita',
                     'penerima_mbg' => 'Penerima Makan Bergizi Gratis (MBG)',
                 ] as $kolom => $label)
-                    <div class="col-md-4 form-check pt-2">
-                        <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[{{ $kolom }}]" value="1"
-                            id="{{ $kolom }}" @checked($riwayatKesehatan[$kolom] ?? false)>
-                        <label class="form-check-label" for="{{ $kolom }}">{{ $label }}</label>
+                    <div class="col-md-4">
+                        <div class="form-check form-check-card">
+                            <input type="checkbox" class="form-check-input" name="riwayat_kesehatan[{{ $kolom }}]" value="1"
+                                id="{{ $kolom }}" @checked($riwayatKesehatan[$kolom] ?? false)>
+                            <label class="form-check-label" for="{{ $kolom }}">{{ $label }}</label>
+                        </div>
                     </div>
                 @endforeach
                 <div class="col-md-4">
-                    <label class="form-label small">Jumlah Pemberian Vitamin A</label>
+                    <label class="form-label">Jumlah Pemberian Vitamin A</label>
                     <input type="number" min="0" max="20" name="riwayat_kesehatan[jumlah_vitamin_a]" class="form-control"
                         value="{{ $riwayatKesehatan['jumlah_vitamin_a'] ?? '' }}">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Hasil Skrining KPSP</label>
+                    <label class="form-label">Hasil Skrining KPSP</label>
                     <select name="riwayat_kesehatan[hasil_kpsp]" class="form-select">
                         <option value="">Belum diskrining</option>
                         @foreach (['sesuai' => 'Sesuai', 'meragukan' => 'Meragukan', 'penyimpangan' => 'Penyimpangan'] as $kode => $label)
@@ -587,64 +623,73 @@
 
         {{-- ========== 7. ASI & MPASI (PRD Bagian 23) ========== --}}
         <div class="tab-pane fade panel" id="tab-asi">
-            <h2 class="h6">ASI</h2>
+            @include('partials.form-pane-header', ['kunci' => 'asi'])
+            <h3 class="form-section-title"><i class="bi bi-droplet-half" aria-hidden="true"></i> ASI</h3>
             <div class="row g-3 mb-3">
-                <div class="col-md-3 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="asi_mpasi[asi_eksklusif]" value="1"
-                        id="asi_eksklusif" @checked($asiMpasi['asi_eksklusif'] ?? false)>
-                    <label class="form-check-label" for="asi_eksklusif">ASI Eksklusif</label>
-                </div>
-                <div class="col-md-3 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="asi_mpasi[masih_asi]" value="1"
-                        id="masih_asi" @checked($asiMpasi['masih_asi'] ?? false)>
-                    <label class="form-check-label" for="masih_asi">Masih Mendapat ASI</label>
+                <div class="col-md-3">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="asi_mpasi[asi_eksklusif]" value="1"
+                            id="asi_eksklusif" @checked($asiMpasi['asi_eksklusif'] ?? false)>
+                        <label class="form-check-label" for="asi_eksklusif">ASI Eksklusif</label>
+                    </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Lama Pemberian ASI (bulan)</label>
-                    <input type="number" min="0" name="asi_mpasi[lama_pemberian_asi_bulan]" class="form-control"
-                        value="{{ $asiMpasi['lama_pemberian_asi_bulan'] ?? '' }}">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="asi_mpasi[masih_asi]" value="1"
+                            id="masih_asi" @checked($asiMpasi['masih_asi'] ?? false)>
+                        <label class="form-check-label" for="masih_asi">Masih Mendapat ASI</label>
+                    </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Usia Mulai MPASI (bulan)</label>
-                    <input type="number" min="0" name="asi_mpasi[usia_mulai_mpasi_bulan]" class="form-control"
-                        value="{{ $asiMpasi['usia_mulai_mpasi_bulan'] ?? '' }}">
+                    <label class="form-label">Lama Pemberian ASI</label>
+                    <div class="input-group"><input type="number" min="0" name="asi_mpasi[lama_pemberian_asi_bulan]" class="form-control"
+                        value="{{ $asiMpasi['lama_pemberian_asi_bulan'] ?? '' }}"><span class="input-group-text">bulan</span></div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Usia Mulai MPASI</label>
+                    <div class="input-group"><input type="number" min="0" name="asi_mpasi[usia_mulai_mpasi_bulan]" class="form-control"
+                        value="{{ $asiMpasi['usia_mulai_mpasi_bulan'] ?? '' }}"><span class="input-group-text">bulan</span></div>
                 </div>
                 <div class="col-12">
-                    <label class="form-label small">Kendala Pemberian ASI</label>
+                    <label class="form-label">Kendala Pemberian ASI</label>
                     <input type="text" name="asi_mpasi[kendala_pemberian_asi]" class="form-control"
                         value="{{ $asiMpasi['kendala_pemberian_asi'] ?? '' }}">
                 </div>
             </div>
 
-            <h2 class="h6">MPASI</h2>
+            <h3 class="form-section-title"><i class="bi bi-egg-fried" aria-hidden="true"></i> MPASI</h3>
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label small">Frekuensi Makan</label>
+                    <label class="form-label">Frekuensi Makan</label>
                     <input type="text" name="asi_mpasi[frekuensi_makan]" class="form-control"
                         value="{{ $asiMpasi['frekuensi_makan'] ?? '' }}">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Jenis Makanan</label>
+                    <label class="form-label">Jenis Makanan</label>
                     <input type="text" name="asi_mpasi[jenis_makanan]" class="form-control"
                         value="{{ $asiMpasi['jenis_makanan'] ?? '' }}">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Sumber Protein</label>
+                    <label class="form-label">Sumber Protein</label>
                     <input type="text" name="asi_mpasi[sumber_protein]" class="form-control"
                         value="{{ $asiMpasi['sumber_protein'] ?? '' }}">
                 </div>
-                <div class="col-md-3 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="asi_mpasi[konsumsi_sayur]" value="1"
-                        id="konsumsi_sayur" @checked($asiMpasi['konsumsi_sayur'] ?? false)>
-                    <label class="form-check-label" for="konsumsi_sayur">Konsumsi Sayur</label>
+                <div class="col-md-3">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="asi_mpasi[konsumsi_sayur]" value="1"
+                            id="konsumsi_sayur" @checked($asiMpasi['konsumsi_sayur'] ?? false)>
+                        <label class="form-check-label" for="konsumsi_sayur">Konsumsi Sayur</label>
+                    </div>
                 </div>
-                <div class="col-md-3 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="asi_mpasi[konsumsi_buah]" value="1"
-                        id="konsumsi_buah" @checked($asiMpasi['konsumsi_buah'] ?? false)>
-                    <label class="form-check-label" for="konsumsi_buah">Konsumsi Buah</label>
+                <div class="col-md-3">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="asi_mpasi[konsumsi_buah]" value="1"
+                            id="konsumsi_buah" @checked($asiMpasi['konsumsi_buah'] ?? false)>
+                        <label class="form-check-label" for="konsumsi_buah">Konsumsi Buah</label>
+                    </div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label small">Keragaman Makanan</label>
+                    <label class="form-label">Keragaman Makanan</label>
                     <input type="text" name="asi_mpasi[keragaman_makanan]" class="form-control"
                         value="{{ $asiMpasi['keragaman_makanan'] ?? '' }}">
                 </div>
@@ -653,9 +698,10 @@
 
         {{-- ========== 8. SANITASI & LINGKUNGAN (PRD Bagian 24) ========== --}}
         <div class="tab-pane fade panel" id="tab-sanitasi">
+            @include('partials.form-pane-header', ['kunci' => 'sanitasi'])
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label small">Sumber Air Minum</label>
+                    <label class="form-label">Sumber Air Minum</label>
                     <select name="sanitasi[sumber_air_minum]" class="form-select">
                         <option value="">Pilih</option>
                         @foreach ($refSumberAir as $kode => $label)
@@ -664,7 +710,7 @@
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Sumber Air Memasak</label>
+                    <label class="form-label">Sumber Air Memasak</label>
                     <select name="sanitasi[sumber_air_memasak]" class="form-select">
                         <option value="">Pilih</option>
                         @foreach ($refSumberAir as $kode => $label)
@@ -673,7 +719,7 @@
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Jenis Jamban</label>
+                    <label class="form-label">Jenis Jamban</label>
                     <select name="sanitasi[jenis_jamban]" class="form-select">
                         <option value="">Pilih</option>
                         @foreach ($refJenisJamban as $kode => $label)
@@ -681,13 +727,15 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3 form-check pt-4 mt-2">
-                    <input type="checkbox" class="form-check-input" name="sanitasi[septic_tank]" value="1"
-                        id="septic_tank_sanitasi" @checked($sanitasi['septic_tank'] ?? false)>
-                    <label class="form-check-label" for="septic_tank_sanitasi">Memiliki Septic Tank</label>
+                <div class="col-md-3 align-self-end">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input" name="sanitasi[septic_tank]" value="1"
+                            id="septic_tank_sanitasi" @checked($sanitasi['septic_tank'] ?? false)>
+                        <label class="form-check-label" for="septic_tank_sanitasi">Memiliki Septic Tank</label>
+                    </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Pengelolaan Sampah</label>
+                    <label class="form-label">Pengelolaan Sampah</label>
                     <select name="sanitasi[pengelolaan_sampah]" class="form-select">
                         <option value="">Pilih</option>
                         @foreach ($refPengelolaanSampah as $kode => $label)
@@ -696,12 +744,12 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small">Saluran Pembuangan</label>
+                    <label class="form-label">Saluran Pembuangan</label>
                     <input type="text" name="sanitasi[saluran_pembuangan]" class="form-control"
                         value="{{ $sanitasi['saluran_pembuangan'] ?? '' }}">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Kondisi Rumah</label>
+                    <label class="form-label">Kondisi Rumah</label>
                     <select name="sanitasi[kondisi_rumah]" class="form-select">
                         <option value="">Pilih</option>
                         @foreach (['permanen' => 'Permanen', 'semi_permanen' => 'Semi Permanen', 'tidak_layak_huni' => 'Tidak Layak Huni'] as $val => $label)
@@ -710,35 +758,45 @@
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small">Kepadatan Hunian (m²/orang)</label>
-                    <input type="number" min="0" step="0.01" name="sanitasi[kepadatan_hunian]" class="form-control"
-                        value="{{ $sanitasi['kepadatan_hunian'] ?? '' }}">
+                    <label class="form-label">Kepadatan Hunian</label>
+                    <div class="input-group"><input type="number" min="0" step="0.01" name="sanitasi[kepadatan_hunian]" class="form-control"
+                        value="{{ $sanitasi['kepadatan_hunian'] ?? '' }}"><span class="input-group-text">m²/orang</span></div>
                 </div>
             </div>
         </div>
 
         {{-- ========== 9. DOKUMENTASI (PRD Bagian 25) ========== --}}
         <div class="tab-pane fade panel" id="tab-dokumen">
+            @include('partials.form-pane-header', ['kunci' => 'dokumen'])
             @if ($isEdit && $anak->dokumen->isNotEmpty())
-                <h2 class="h6">Dokumentasi Tersimpan</h2>
-                <div class="row g-2 mb-3">
+                <h3 class="form-section-title"><i class="bi bi-images" aria-hidden="true"></i> Dokumentasi Tersimpan
+                </h3>
+                <div class="row g-3 mb-3">
                     @foreach ($anak->dokumen as $dok)
-                        <div class="col-md-3">
-                            <div class="border rounded p-2 text-center">
-                                <img src="{{ Storage::url($dok->path_file) }}" class="img-fluid rounded mb-1"
-                                    style="max-height:100px;object-fit:cover;" alt="{{ $dok->nama_file }}">
-                                <p class="small mb-1 text-truncate">{{ $dok->nama_file }}</p>
-                                <button type="submit" form="hapus-dokumen-{{ $dok->id }}"
-                                    class="btn btn-outline-danger btn-sm">Hapus</button>
+                        <div class="col-6 col-md-4 col-lg-3">
+                            <div class="dokumen-thumb">
+                                <img src="{{ Storage::url($dok->path_file) }}" alt="{{ $dok->nama_file }}">
+                                <div class="d-flex align-items-center gap-2 p-2">
+                                    <p class="small mb-0 text-truncate flex-grow-1" title="{{ $dok->nama_file }}">
+                                        {{ $dok->nama_file }}</p>
+                                    <button type="submit" form="hapus-dokumen-{{ $dok->id }}"
+                                        class="btn btn-outline-danger btn-sm" aria-label="Hapus {{ $dok->nama_file }}">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     @endforeach
                 </div>
-                <p class="text-muted small">Untuk menambah dokumentasi baru, simpan form ini terlebih dahulu lalu unggah dari halaman detail.</p>
+                <div class="form-hint">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    <span>Untuk menambah dokumentasi baru, simpan form ini terlebih dahulu lalu unggah dari halaman
+                        detail.</span>
+                </div>
             @else
-                <p class="text-muted small">Unggah foto anak, foto pengukuran, atau dokumen pendukung lainnya.</p>
-                <div id="dokumen-container"></div>
-                <button type="button" class="btn btn-outline-primary btn-sm" id="btn-add-dokumen">
+                <div id="dokumen-container" class="repeatable-container" style="--label-baris: 'Dokumentasi'"
+                    data-kosong="Belum ada foto. Tambahkan foto anak, foto pengukuran, atau dokumen pendukung."></div>
+                <button type="button" class="btn btn-outline-primary btn-add-row" id="btn-add-dokumen">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Dokumentasi
                 </button>
             @endif
@@ -756,7 +814,7 @@
         </div>
 
         <div class="d-flex justify-content-end align-items-center gap-2 mt-3 flex-wrap">
-            <span id="status-draft" class="small text-muted me-auto" aria-live="polite"></span>
+            <span id="status-draft" class="small text-muted me-auto ms-md-2" aria-live="polite"></span>
             <a href="{{ $isEdit ? route('stunting.show', $anak) : route('stunting.index') }}"
                 class="btn btn-outline-secondary">Batal</a>
             <button type="submit" class="btn btn-primary">
@@ -778,6 +836,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/form-lapangan.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/form-bertahap.css') }}?v={{ filemtime(public_path('assets/css/form-bertahap.css')) }}">
 @endpush
 
 @push('scripts')
@@ -807,7 +866,14 @@
 
             btnPrev.addEventListener('click', () => goToTab(activeTabIndex() - 1));
             btnNext.addEventListener('click', () => goToTab(activeTabIndex() + 1));
-            tabButtons.forEach((btn) => btn.addEventListener('shown.bs.tab', updatePrevNextState));
+            tabButtons.forEach((btn) => btn.addEventListener('shown.bs.tab', function () {
+                updatePrevNextState();
+                const daftar = btn.closest('.form-tabs');
+                daftar.scrollTo({
+                    left: btn.offsetLeft - (daftar.clientWidth - btn.offsetWidth) / 2,
+                    behavior: 'smooth'
+                });
+            }));
             updatePrevNextState();
 
             const form = document.getElementById('form-stunting');
@@ -1002,9 +1068,9 @@
                 function addDokumenRow() {
                     const i = dokumenIndex++;
                     const div = document.createElement('div');
-                    div.className = 'repeatable-row border rounded p-3 mb-2';
+                    div.className = 'repeatable-row';
                     div.innerHTML = `
-                        <button type="button" class="btn btn-sm btn-outline-danger float-end"><i class="bi bi-trash"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row" aria-label="Hapus baris"><i class="bi bi-trash"></i></button>
                         <div class="row g-2">
                             <div class="col-md-5"><label class="form-label small">File Foto</label>
                                 <input type="file" accept="image/*" name="dokumen[${i}][file]" class="form-control form-control-sm"></div>

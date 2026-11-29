@@ -63,68 +63,50 @@
     );
 @endphp
 
-<style>
-    .form-tabs .nav-link {
-        border: 0;
-        border-bottom: 2px solid transparent;
-        color: #64748b;
-        font-weight: 600;
-        font-size: 0.85rem;
-    }
-
-    .form-tabs .nav-link.active {
-        color: var(--bs-primary, #4b7bec);
-        border-bottom-color: var(--bs-primary, #4b7bec);
-        background: transparent;
-    }
-
-    .repeatable-row {
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 1rem;
-        margin-bottom: 0.75rem;
-        position: relative;
-    }
-
-    .repeatable-row .btn-remove-row {
-        position: absolute;
-        top: 0.5rem;
-        right: 0.5rem;
-    }
-</style>
 
 <form method="POST" action="{{ $isEdit ? route('kemiskinan.update', $keluarga) : route('kemiskinan.store') }}"
-    enctype="multipart/form-data" id="form-kemiskinan">
+    enctype="multipart/form-data" id="form-kemiskinan" class="form-bertahap">
     @csrf
     @if ($isEdit)
         @method('PUT')
     @endif
 
-    <ul class="nav form-tabs mb-3" id="formTab" role="tablist">
-        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-identitas"
-                type="button">1. Identitas</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-anggota"
-                type="button">2. Anggota Keluarga</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-ekonomi"
-                type="button">3. Ekonomi</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-rumah" type="button">4.
-                Rumah</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-aset" type="button">5.
-                Aset</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sosial"
-                type="button">6. Pendidikan &amp; Kesehatan</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-program"
-                type="button">7. Program Perlindungan Sosial</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-dokumen"
-                type="button">8. Dokumentasi</button></li>
-    </ul>
+    @php
+        $langkahForm = [
+            'identitas' => ['Identitas', 'bi-person-vcard', 'Data kartu keluarga, status DTSEN, dan alamat domisili.'],
+            'anggota' => ['Anggota Keluarga', 'bi-people', 'Seluruh anggota keluarga sesuai kartu keluarga.'],
+            'ekonomi' => ['Ekonomi', 'bi-wallet2', 'Pekerjaan, pendapatan, dan pengeluaran keluarga per bulan.'],
+            'rumah' => ['Rumah', 'bi-house-door', 'Kondisi fisik bangunan, sanitasi, dan fasilitas rumah.'],
+            'aset' => ['Aset', 'bi-box-seam', 'Aset bergerak maupun tidak bergerak yang dimiliki keluarga.'],
+            'sosial' => ['Pendidikan & Kesehatan', 'bi-heart-pulse', 'Akses pendidikan, jaminan kesehatan, dan dokumen kependudukan.'],
+            'program' => ['Program Perlindungan Sosial', 'bi-shield-check', 'Kepesertaan keluarga pada program perlindungan sosial.'],
+            'dokumen' => ['Dokumentasi', 'bi-camera', 'Foto rumah, lingkungan, atau dokumen pendukung.'],
+        ];
+        $nomorLangkah = array_flip(array_keys($langkahForm));
+    @endphp
+
+    <div class="panel form-stepper">
+        <ul class="nav form-tabs" id="formTab" role="tablist">
+            @foreach ($langkahForm as $kunci => [$label])
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @if ($loop->first) active @endif" data-bs-toggle="tab"
+                        data-bs-target="#tab-{{ $kunci }}" type="button" role="tab">
+                        <span class="step-num">{{ $loop->iteration }}</span>
+                        <span>{{ $label }}</span>
+                    </button>
+                </li>
+            @endforeach
+        </ul>
+    </div>
 
     <div class="tab-content">
         {{-- ========== 1. IDENTITAS KELUARGA (PRD Bagian 9) ========== --}}
         <div class="tab-pane fade show active panel" id="tab-identitas">
-            <div class="alert alert-info small py-2">
-                <i class="bi bi-info-circle"></i> NIK, nama, dan status perkawinan kepala keluarga diisi di langkah
-                <strong>Anggota Keluarga</strong> (anggota dengan hubungan "Kepala Keluarga").
+            @include('partials.form-pane-header', ['kunci' => 'identitas'])
+            <div class="form-hint mb-3">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>NIK, nama, dan status perkawinan kepala keluarga diisi di langkah
+                    <strong>Anggota Keluarga</strong> (anggota dengan hubungan "Kepala Keluarga").</span>
             </div>
             <div class="row g-3">
                 <div class="col-md-4">
@@ -210,8 +192,11 @@
 
         {{-- ========== 2. ANGGOTA KELUARGA (PRD Bagian 10) ========== --}}
         <div class="tab-pane fade panel" id="tab-anggota">
-            <p class="text-muted small">Minimal satu anggota keluarga harus diisi. Usia dihitung otomatis dari tanggal
-                lahir.</p>
+            @include('partials.form-pane-header', ['kunci' => 'anggota'])
+            <div class="form-hint mb-3">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>Minimal satu anggota keluarga harus diisi. Usia dihitung otomatis dari tanggal lahir.</span>
+            </div>
             @if ($errors->has('anggota') || $errors->has('anggota.*'))
                 <div class="alert alert-danger py-2" data-error-tab>
                     <ul class="mb-0 ps-3">
@@ -221,15 +206,16 @@
                     </ul>
                 </div>
             @endif
-            <div id="anggota-container"></div>
-            <button type="button" class="btn btn-outline-primary btn-sm" id="btn-add-anggota">
+            <div id="anggota-container" class="repeatable-container" style="--label-baris: 'Anggota Keluarga'" data-kosong="Belum ada anggota keluarga."></div>
+            <button type="button" class="btn btn-outline-primary btn-add-row" id="btn-add-anggota">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Anggota
             </button>
         </div>
 
         {{-- ========== 3. KONDISI EKONOMI (PRD Bagian 11) ========== --}}
         <div class="tab-pane fade panel" id="tab-ekonomi">
-            <h2 class="h6">Pekerjaan</h2>
+            @include('partials.form-pane-header', ['kunci' => 'ekonomi'])
+            <h3 class="form-section-title"><i class="bi bi-briefcase" aria-hidden="true"></i> Pekerjaan</h3>
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
                     <label class="form-label">Pekerjaan Utama <span class="text-danger">*</span></label>
@@ -267,41 +253,47 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-4 form-check pt-4 mt-2">
-                    <input type="hidden" name="kondisi_ekonomi[perlindungan_ketenagakerjaan]" value="0">
-                    <input type="checkbox" class="form-check-input" name="kondisi_ekonomi[perlindungan_ketenagakerjaan]"
-                        value="1" id="perlindungan_ketenagakerjaan" @checked($ekonomi['perlindungan_ketenagakerjaan'] ?? false)>
-                    <label class="form-check-label" for="perlindungan_ketenagakerjaan">Memiliki Akses Perlindungan
-                        Ketenagakerjaan (BPJS Ketenagakerjaan)</label>
+                <div class="col-md-4">
+                    <label class="form-label d-none d-md-block">&nbsp;</label>
+                    <div class="form-check form-check-card">
+                        <input type="hidden" name="kondisi_ekonomi[perlindungan_ketenagakerjaan]" value="0">
+                        <input type="checkbox" class="form-check-input"
+                            name="kondisi_ekonomi[perlindungan_ketenagakerjaan]" value="1"
+                            id="perlindungan_ketenagakerjaan" @checked($ekonomi['perlindungan_ketenagakerjaan'] ?? false)>
+                        <label class="form-check-label" for="perlindungan_ketenagakerjaan">Memiliki Perlindungan
+                            Ketenagakerjaan (BPJS Ketenagakerjaan)</label>
+                    </div>
                 </div>
                 <div class="col-12">
-                    <div class="form-text">Status pekerjaan kepala keluarga dan jumlah anggota (tidak) bekerja dihitung
-                        otomatis dari Status Pekerjaan tiap anggota keluarga.</div>
+                    <div class="form-hint">
+                        <i class="bi bi-magic" aria-hidden="true"></i>
+                        <span>Status pekerjaan kepala keluarga dan jumlah anggota (tidak) bekerja dihitung otomatis dari
+                            Status Pekerjaan tiap anggota keluarga.</span>
+                    </div>
                 </div>
             </div>
 
-            <h2 class="h6">Pendapatan per Bulan (Rp)</h2>
+            <h3 class="form-section-title"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i> Pendapatan per
+                Bulan</h3>
             <div class="row g-3 mb-3">
-                <div class="col-md-4">
-                    <label class="form-label">Pendapatan Kepala Keluarga</label>
-                    <input type="number" min="0" step="0.01"
-                        name="kondisi_ekonomi[pendapatan_kepala_keluarga]" class="form-control"
-                        value="{{ $ekonomi['pendapatan_kepala_keluarga'] ?? 0 }}">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Pendapatan Pasangan</label>
-                    <input type="number" min="0" step="0.01" name="kondisi_ekonomi[pendapatan_pasangan]"
-                        class="form-control" value="{{ $ekonomi['pendapatan_pasangan'] ?? 0 }}">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Pendapatan Anggota Lainnya</label>
-                    <input type="number" min="0" step="0.01"
-                        name="kondisi_ekonomi[pendapatan_anggota_lainnya]" class="form-control"
-                        value="{{ $ekonomi['pendapatan_anggota_lainnya'] ?? 0 }}">
-                </div>
+                @foreach ([
+        'pendapatan_kepala_keluarga' => 'Pendapatan Kepala Keluarga',
+        'pendapatan_pasangan' => 'Pendapatan Pasangan',
+        'pendapatan_anggota_lainnya' => 'Pendapatan Anggota Lainnya',
+    ] as $field => $label)
+                    <div class="col-md-4">
+                        <label class="form-label">{{ $label }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text">Rp</span>
+                            <input type="number" min="0" step="0.01" name="kondisi_ekonomi[{{ $field }}]"
+                                class="form-control" data-hitung="pendapatan" value="{{ $ekonomi[$field] ?? 0 }}">
+                        </div>
+                    </div>
+                @endforeach
             </div>
 
-            <h2 class="h6">Pengeluaran Keluarga per Bulan (Rp)</h2>
+            <h3 class="form-section-title"><i class="bi bi-cart3" aria-hidden="true"></i> Pengeluaran Keluarga per
+                Bulan</h3>
             <div class="row g-3">
                 @foreach ([
         'pengeluaran_makanan' => 'Makanan',
@@ -313,19 +305,29 @@
         'pengeluaran_pakaian' => 'Pakaian',
         'pengeluaran_lainnya' => 'Lainnya',
     ] as $field => $label)
-                    <div class="col-md-3">
+                    <div class="col-sm-6 col-lg-3">
                         <label class="form-label">{{ $label }}</label>
-                        <input type="number" min="0" step="0.01"
-                            name="kondisi_ekonomi[{{ $field }}]" class="form-control"
-                            value="{{ $ekonomi[$field] ?? 0 }}">
+                        <div class="input-group">
+                            <span class="input-group-text">Rp</span>
+                            <input type="number" min="0" step="0.01" name="kondisi_ekonomi[{{ $field }}]"
+                                class="form-control" data-hitung="pengeluaran" value="{{ $ekonomi[$field] ?? 0 }}">
+                        </div>
                     </div>
                 @endforeach
             </div>
-            <p class="text-muted small mt-2 mb-0">Total pendapatan dan pengeluaran dihitung otomatis oleh sistem.</p>
+
+            <div class="ringkasan-keuangan" aria-live="polite">
+                <div><span>Total Pendapatan</span><strong data-total="pendapatan">Rp 0</strong></div>
+                <div><span>Total Pengeluaran</span><strong data-total="pengeluaran">Rp 0</strong></div>
+                <div><span>Selisih</span><strong data-total="selisih">Rp 0</strong></div>
+            </div>
+            <p class="text-muted small mt-2 mb-0">Pratinjau saja — total resmi dihitung ulang oleh sistem saat data
+                disimpan.</p>
         </div>
 
         {{-- ========== 4. KONDISI RUMAH (PRD Bagian 12) ========== --}}
         <div class="tab-pane fade panel" id="tab-rumah">
+            @include('partials.form-pane-header', ['kunci' => 'rumah'])
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Status Kepemilikan <span class="text-danger">*</span></label>
@@ -393,44 +395,50 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label">Luas Tanah (m²)</label>
-                    <input type="number" min="0" step="0.01" name="kondisi_rumah[luas_tanah]"
-                        class="form-control" value="{{ $rumah['luas_tanah'] ?? '' }}">
+                <div class="col-12">
+                    <h3 class="form-section-title mt-2 mb-0"><i class="bi bi-rulers" aria-hidden="true"></i> Ukuran &amp;
+                        Penghuni</h3>
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label">Luas Bangunan (m²)</label>
-                    <input type="number" min="0" step="0.01" name="kondisi_rumah[luas_bangunan]"
-                        class="form-control" value="{{ $rumah['luas_bangunan'] ?? '' }}">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Jumlah Kamar</label>
-                    <input type="number" min="0" name="kondisi_rumah[jumlah_kamar]" class="form-control"
-                        value="{{ $rumah['jumlah_kamar'] ?? '' }}">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Jumlah Penghuni</label>
-                    <input type="number" min="0" name="kondisi_rumah[jumlah_penghuni]" class="form-control"
-                        value="{{ $rumah['jumlah_penghuni'] ?? '' }}">
-                </div>
+                @foreach ([
+        'luas_tanah' => ['Luas Tanah', 'm²', '0.01'],
+        'luas_bangunan' => ['Luas Bangunan', 'm²', '0.01'],
+        'jumlah_kamar' => ['Jumlah Kamar', 'kamar', '1'],
+        'jumlah_penghuni' => ['Jumlah Penghuni', 'orang', '1'],
+    ] as $field => [$label, $satuan, $step])
+                    <div class="col-sm-6 col-lg-3">
+                        <label class="form-label">{{ $label }}</label>
+                        <div class="input-group">
+                            <input type="number" min="0" step="{{ $step }}"
+                                name="kondisi_rumah[{{ $field }}]" class="form-control"
+                                value="{{ $rumah[$field] ?? '' }}">
+                            <span class="input-group-text">{{ $satuan }}</span>
+                        </div>
+                    </div>
+                @endforeach
             </div>
         </div>
 
         {{-- ========== 5. KEPEMILIKAN ASET (PRD Bagian 13) ========== --}}
         <div class="tab-pane fade panel" id="tab-aset">
-            <div id="aset-container"></div>
-            <button type="button" class="btn btn-outline-primary btn-sm" id="btn-add-aset">
+            @include('partials.form-pane-header', ['kunci' => 'aset'])
+            <div id="aset-container" class="repeatable-container" style="--label-baris: 'Aset'"
+                data-kosong="Belum ada aset dicatat. Lewati langkah ini bila keluarga tidak memiliki aset."></div>
+            <button type="button" class="btn btn-outline-primary btn-add-row" id="btn-add-aset">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Aset
             </button>
         </div>
 
         {{-- ========== 6. PENDIDIKAN & KESEHATAN (PRD Bagian 14) ========== --}}
         <div class="tab-pane fade panel" id="tab-sosial">
-            <h2 class="h6">Pendidikan</h2>
+            @include('partials.form-pane-header', ['kunci' => 'sosial'])
+            <h3 class="form-section-title"><i class="bi bi-mortarboard" aria-hidden="true"></i> Pendidikan</h3>
             <div class="row g-3 mb-3">
                 <div class="col-12">
-                    <div class="form-text">Jumlah anak bersekolah, putus sekolah, dan usia sekolah (7–18 th) dihitung
-                        otomatis dari <strong>Status Sekolah</strong> anggota keluarga berhubungan "Anak".</div>
+                    <div class="form-hint">
+                        <i class="bi bi-magic" aria-hidden="true"></i>
+                        <span>Jumlah anak bersekolah, putus sekolah, dan usia sekolah (7–18 th) dihitung otomatis dari
+                            <strong>Status Sekolah</strong> anggota keluarga berhubungan "Anak".</span>
+                    </div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Bantuan Pendidikan</label>
@@ -451,84 +459,117 @@
                     @enderror
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Jarak Sekolah (km)</label>
-                    <input type="number" min="0" step="0.01" name="kondisi_sosial[jarak_sekolah_km]"
-                        class="form-control" value="{{ $sosial['jarak_sekolah_km'] ?? '' }}">
+                    <label class="form-label">Jarak Sekolah</label>
+                    <div class="input-group">
+                        <input type="number" min="0" step="0.01" name="kondisi_sosial[jarak_sekolah_km]"
+                            class="form-control" value="{{ $sosial['jarak_sekolah_km'] ?? '' }}">
+                        <span class="input-group-text">km</span>
+                    </div>
                 </div>
             </div>
 
-            <h2 class="h6">Kesehatan</h2>
+            <h3 class="form-section-title"><i class="bi bi-hospital" aria-hidden="true"></i> Kesehatan</h3>
             <div class="row g-3">
-                <div class="col-md-4 form-check pt-2">
-                    <input type="hidden" name="kondisi_sosial[memiliki_jkn]" value="0">
-                    <input type="checkbox" class="form-check-input" name="kondisi_sosial[memiliki_jkn]" value="1"
-                        id="memiliki_jkn" @checked($sosial['memiliki_jkn'] ?? false)>
-                    <label class="form-check-label" for="memiliki_jkn">Memiliki JKN/BPJS Kesehatan</label>
+                <div class="col-md-6 col-lg-3">
+                    <div class="form-check form-check-card">
+                        <input type="hidden" name="kondisi_sosial[memiliki_jkn]" value="0">
+                        <input type="checkbox" class="form-check-input" name="kondisi_sosial[memiliki_jkn]"
+                            value="1" id="memiliki_jkn" @checked($sosial['memiliki_jkn'] ?? false)>
+                        <label class="form-check-label" for="memiliki_jkn">Memiliki JKN/BPJS Kesehatan</label>
+                    </div>
                 </div>
-                <div class="col-md-4 form-check pt-2">
-                    <input type="hidden" name="kondisi_sosial[memiliki_pbi]" value="0">
-                    <input type="checkbox" class="form-check-input" name="kondisi_sosial[memiliki_pbi]" value="1"
-                        id="memiliki_pbi" @checked($sosial['memiliki_pbi'] ?? false)>
-                    <label class="form-check-label" for="memiliki_pbi">Peserta PBI (Penerima Bantuan Iuran JKN)</label>
+                <div class="col-md-6 col-lg-3">
+                    <div class="form-check form-check-card">
+                        <input type="hidden" name="kondisi_sosial[memiliki_pbi]" value="0">
+                        <input type="checkbox" class="form-check-input" name="kondisi_sosial[memiliki_pbi]"
+                            value="1" id="memiliki_pbi" @checked($sosial['memiliki_pbi'] ?? false)>
+                        <label class="form-check-label" for="memiliki_pbi">Peserta PBI (Penerima Bantuan Iuran
+                            JKN)</label>
+                    </div>
                 </div>
-                <div class="col-md-4 form-check pt-2">
-                    <input type="checkbox" class="form-check-input" name="kondisi_sosial[akses_fasilitas_kesehatan]"
-                        value="1" id="akses_faskes" @checked($sosial['akses_fasilitas_kesehatan'] ?? false)>
-                    <label class="form-check-label" for="akses_faskes">Memiliki Akses Layanan Kesehatan</label>
+                <div class="col-md-6 col-lg-3">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input"
+                            name="kondisi_sosial[akses_fasilitas_kesehatan]" value="1" id="akses_faskes"
+                            @checked($sosial['akses_fasilitas_kesehatan'] ?? false)>
+                        <label class="form-check-label" for="akses_faskes">Memiliki Akses Layanan Kesehatan</label>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="form-check form-check-card">
+                        <input type="checkbox" class="form-check-input"
+                            name="kondisi_sosial[kepemilikan_dokumen_kependudukan]" value="1" id="dok_kependudukan"
+                            @checked($sosial['kepemilikan_dokumen_kependudukan'] ?? false)>
+                        <label class="form-check-label" for="dok_kependudukan">Memiliki Dokumen Kependudukan
+                            Lengkap</label>
+                    </div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Jarak Fasilitas Kesehatan (km)</label>
-                    <input type="number" min="0" step="0.01"
-                        name="kondisi_sosial[jarak_fasilitas_kesehatan_km]" class="form-control"
-                        value="{{ $sosial['jarak_fasilitas_kesehatan_km'] ?? '' }}">
-                </div>
-                <div class="col-md-4 form-check pt-4 mt-2">
-                    <input type="checkbox" class="form-check-input"
-                        name="kondisi_sosial[kepemilikan_dokumen_kependudukan]" value="1" id="dok_kependudukan"
-                        @checked($sosial['kepemilikan_dokumen_kependudukan'] ?? false)>
-                    <label class="form-check-label" for="dok_kependudukan">Memiliki Dokumen Kependudukan
-                        Lengkap</label>
+                    <label class="form-label">Jarak Fasilitas Kesehatan</label>
+                    <div class="input-group">
+                        <input type="number" min="0" step="0.01"
+                            name="kondisi_sosial[jarak_fasilitas_kesehatan_km]" class="form-control"
+                            value="{{ $sosial['jarak_fasilitas_kesehatan_km'] ?? '' }}">
+                        <span class="input-group-text">km</span>
+                    </div>
                 </div>
                 <div class="col-12">
-                    <div class="form-text">Jumlah lansia (≥ 60 th), penyandang disabilitas, dan anggota berpenyakit
-                        kronis dihitung otomatis dari data anggota keluarga. Peserta PBI otomatis tercatat memiliki JKN.</div>
+                    <div class="form-hint">
+                        <i class="bi bi-magic" aria-hidden="true"></i>
+                        <span>Jumlah lansia (≥ 60 th), penyandang disabilitas, dan anggota berpenyakit kronis dihitung
+                            otomatis dari data anggota keluarga. Peserta PBI otomatis tercatat memiliki JKN.</span>
+                    </div>
                 </div>
             </div>
         </div>
 
         {{-- ========== 7. PROGRAM PERLINDUNGAN SOSIAL (PRD Bagian 15) ========== --}}
         <div class="tab-pane fade panel" id="tab-program">
-            <p class="text-muted small">Kepesertaan keluarga pada program perlindungan sosial (mis. PKH, BPNT/Sembako,
-                BLT). Pendataan status kepesertaan saja, bukan pengajuan atau penyaluran bantuan.</p>
-            <div id="program-container"></div>
-            <button type="button" class="btn btn-outline-primary btn-sm" id="btn-add-program">
+            @include('partials.form-pane-header', ['kunci' => 'program'])
+            <div class="form-hint mb-3">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>Contoh: PKH, BPNT/Sembako, BLT. Pendataan status kepesertaan saja, bukan pengajuan atau
+                    penyaluran bantuan.</span>
+            </div>
+            <div id="program-container" class="repeatable-container" style="--label-baris: 'Program'"
+                data-kosong="Belum ada program perlindungan sosial dicatat."></div>
+            <button type="button" class="btn btn-outline-primary btn-add-row" id="btn-add-program">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Program Perlindungan Sosial
             </button>
         </div>
 
         {{-- ========== 8. DOKUMENTASI (PRD Bagian 16) ========== --}}
         <div class="tab-pane fade panel" id="tab-dokumen">
+            @include('partials.form-pane-header', ['kunci' => 'dokumen'])
             @if ($isEdit && $keluarga->dokumen->isNotEmpty())
-                <h2 class="h6">Dokumentasi Tersimpan</h2>
-                <div class="row g-2 mb-3">
+                <h3 class="form-section-title"><i class="bi bi-images" aria-hidden="true"></i> Dokumentasi Tersimpan
+                </h3>
+                <div class="row g-3 mb-3">
                     @foreach ($keluarga->dokumen as $dok)
-                        <div class="col-md-3">
-                            <div class="border rounded p-2 text-center">
-                                <img src="{{ Storage::url($dok->path_file) }}" class="img-fluid rounded mb-1"
-                                    style="max-height:100px;object-fit:cover;" alt="{{ $dok->nama_file }}">
-                                <p class="small mb-1 text-truncate">{{ $dok->nama_file }}</p>
-                                <button type="submit" form="hapus-dokumen-{{ $dok->id }}"
-                                    class="btn btn-outline-danger btn-sm">Hapus</button>
+                        <div class="col-6 col-md-4 col-lg-3">
+                            <div class="dokumen-thumb">
+                                <img src="{{ Storage::url($dok->path_file) }}" alt="{{ $dok->nama_file }}">
+                                <div class="d-flex align-items-center gap-2 p-2">
+                                    <p class="small mb-0 text-truncate flex-grow-1" title="{{ $dok->nama_file }}">
+                                        {{ $dok->nama_file }}</p>
+                                    <button type="submit" form="hapus-dokumen-{{ $dok->id }}"
+                                        class="btn btn-outline-danger btn-sm" aria-label="Hapus {{ $dok->nama_file }}">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     @endforeach
                 </div>
-                <p class="text-muted small">Untuk menambah dokumentasi baru, simpan form ini terlebih dahulu lalu
-                    unggah dari halaman detail.</p>
+                <div class="form-hint">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    <span>Untuk menambah dokumentasi baru, simpan form ini terlebih dahulu lalu unggah dari halaman
+                        detail.</span>
+                </div>
             @else
-                <p class="text-muted small">Unggah foto rumah, kondisi lingkungan, atau dokumen pendukung lainnya.</p>
-                <div id="dokumen-container"></div>
-                <button type="button" class="btn btn-outline-primary btn-sm" id="btn-add-dokumen">
+                <div id="dokumen-container" class="repeatable-container" style="--label-baris: 'Dokumentasi'"
+                    data-kosong="Belum ada foto. Tambahkan foto rumah, lingkungan, atau dokumen pendukung."></div>
+                <button type="button" class="btn btn-outline-primary btn-add-row" id="btn-add-dokumen">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Dokumentasi
                 </button>
             @endif
@@ -546,7 +587,7 @@
         </div>
 
         <div class="d-flex justify-content-end align-items-center gap-2 mt-3 flex-wrap">
-            <span id="status-draft" class="small text-muted me-auto" aria-live="polite"></span>
+            <span id="status-draft" class="small text-muted me-auto ms-md-2" aria-live="polite"></span>
             <a href="{{ $isEdit ? route('kemiskinan.show', $keluarga) : route('kemiskinan.index') }}"
                 class="btn btn-outline-secondary">Batal</a>
             <button type="submit" class="btn btn-primary">
@@ -568,6 +609,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/form-lapangan.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/form-bertahap.css') }}?v={{ filemtime(public_path('assets/css/form-bertahap.css')) }}">
 @endpush
 
 @push('scripts')
@@ -597,10 +639,47 @@
 
             btnPrev.addEventListener('click', () => goToTab(activeTabIndex() - 1));
             btnNext.addEventListener('click', () => goToTab(activeTabIndex() + 1));
-            tabButtons.forEach((btn) => btn.addEventListener('shown.bs.tab', updatePrevNextState));
+            tabButtons.forEach((btn) => btn.addEventListener('shown.bs.tab', function() {
+                updatePrevNextState();
+                const daftar = btn.closest('.form-tabs');
+                daftar.scrollTo({
+                    left: btn.offsetLeft - (daftar.clientWidth - btn.offsetWidth) / 2,
+                    behavior: 'smooth'
+                });
+            }));
             updatePrevNextState();
 
             const form = document.getElementById('form-kemiskinan');
+
+            // ===== Pratinjau total pendapatan & pengeluaran =====
+            const formatRupiah = (angka) => (angka < 0 ? '−' : '') + 'Rp ' + Math.abs(angka).toLocaleString('id-ID', {
+                maximumFractionDigits: 0
+            });
+
+            function jumlahkan(jenis) {
+                return Array.from(form.querySelectorAll('[data-hitung="' + jenis + '"]'))
+                    .reduce((total, el) => total + (parseFloat(el.value) || 0), 0);
+            }
+
+            function perbaruiRingkasanKeuangan() {
+                const pendapatan = jumlahkan('pendapatan');
+                const pengeluaran = jumlahkan('pengeluaran');
+                const selisih = form.querySelector('[data-total="selisih"]');
+                form.querySelector('[data-total="pendapatan"]').textContent = formatRupiah(pendapatan);
+                form.querySelector('[data-total="pengeluaran"]').textContent = formatRupiah(pengeluaran);
+                selisih.textContent = formatRupiah(pendapatan - pengeluaran);
+                selisih.classList.toggle('text-danger', pendapatan - pengeluaran < 0);
+                selisih.classList.toggle('text-success', pendapatan - pengeluaran > 0);
+            }
+
+            ['input', 'change'].forEach((jenisEvent) => form.addEventListener(jenisEvent, function(event) {
+                if (event.target.dataset.hitung) {
+                    perbaruiRingkasanKeuangan();
+                }
+            }));
+            // Draft yang dipulihkan mengisi nilai tanpa memicu event, jadi hitung ulang setelah halaman siap.
+            window.addEventListener('load', () => setTimeout(perbaruiRingkasanKeuangan, 600));
+            perbaruiRingkasanKeuangan();
 
             // Buka langkah yang berisi field tidak valid agar pesan error terlihat.
             function bukaTabDari(el) {

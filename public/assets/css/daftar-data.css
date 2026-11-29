@@ -1,0 +1,236 @@
+/* Halaman daftar data (kemiskinan & stunting): panel filter, tabel data, baris draft, keadaan kosong, footer paginasi. */
+
+.filter-panel .form-label {
+    margin-bottom: 0.3rem;
+    color: var(--admin-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.filter-search {
+    position: relative;
+}
+
+.filter-search i {
+    position: absolute;
+    top: 50%;
+    left: 0.75rem;
+    transform: translateY(-50%);
+    color: var(--admin-muted);
+    pointer-events: none;
+}
+
+.filter-search .form-control {
+    padding-left: 2.2rem;
+}
+
+.data-panel {
+    padding: 0;
+    overflow: hidden;
+}
+
+.data-panel:hover {
+    border-color: var(--admin-border);
+    box-shadow: var(--admin-shadow);
+}
+
+.data-panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.data-panel-header h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.data-panel .table thead th {
+    padding: 0.75rem 1rem;
+    background: var(--admin-surface-soft);
+    border-bottom-color: var(--admin-border);
+}
+
+.data-panel .table tbody td {
+    min-width: 0;
+    padding: 0.85rem 1rem;
+}
+
+.data-panel .table tbody tr:hover {
+    background: var(--admin-surface-soft);
+}
+
+.kk-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--admin-primary) 12%, transparent);
+    color: var(--admin-primary);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.baris-draft {
+    --bs-table-bg: transparent;
+    background: color-mix(in srgb, var(--admin-warning) 9%, transparent);
+    box-shadow: inset 3px 0 0 var(--admin-warning);
+}
+
+.baris-draft .kk-avatar {
+    background: color-mix(in srgb, var(--admin-warning) 18%, transparent);
+    color: var(--admin-warning);
+}
+
+.angka-id {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+}
+
+.badge-soft {
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface-soft);
+    color: var(--admin-text);
+    font-weight: 600;
+}
+
+.data-kosong {
+    padding: 3rem 1rem;
+    text-align: center;
+}
+
+.data-kosong .ikon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 0.75rem;
+    border-radius: 50%;
+    background: var(--admin-surface-soft);
+    color: var(--admin-muted);
+    font-size: 1.5rem;
+}
+
+.data-panel-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1.25rem;
+    border-top: 1px solid var(--admin-border);
+}
+
+.data-panel-footer .pagination {
+    margin: 0;
+}
+
+.data-panel-footer nav p.small {
+    display: none;
+}
+
+.kk-avatar-perempuan {
+    background: color-mix(in srgb, #db2777 12%, transparent);
+    color: #db2777;
+}
+
+/* ===== Strip ringkasan angka di atas daftar ===== */
+.ringkasan-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.75rem;
+}
+
+.ringkasan-strip > div {
+    padding: 0.85rem 1.1rem;
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+    background: var(--admin-surface);
+    box-shadow: var(--admin-shadow-sm);
+}
+
+.ringkasan-strip span {
+    display: block;
+    color: var(--admin-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.ringkasan-strip strong {
+    font-size: 1.35rem;
+}
+
+/* ===== Kartu role ===== */
+.role-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.role-card.role-nonaktif {
+    opacity: 0.75;
+}
+
+.role-avatar-super {
+    background: color-mix(in srgb, var(--admin-warning) 16%, transparent);
+    color: var(--admin-warning);
+}
+
+.role-stat {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.role-stat span {
+    display: block;
+    color: var(--admin-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.role-stat > div:last-child {
+    text-align: end;
+}
+
+.role-modul li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0;
+    border-top: 1px dashed var(--admin-border);
+    font-size: 0.85rem;
+}
+
+.role-modul-penuh i {
+    color: var(--admin-success);
+}
+
+.role-modul-sebagian i {
+    color: var(--admin-primary);
+}
+
+.role-modul-kosong {
+    color: var(--admin-muted);
+}
+
+.role-aksi {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 1rem;
+}
